@@ -1,29 +1,44 @@
 # MCP directory log
 
-Updated 2026-10-19 1:05 PM ET. This is the update list. Do not mark a host live until its page actually shows the server.
+Updated 2026-12-17. This is the update list. Do not mark a host live until its page actually shows the server.
 
-Forms on 2026-10-04 used collinhorton95@gmail.com. Free plans only. No payments.
+Free plans only. No payments. Paid Glama Make Release is not used. Forms on 2026-10-04 used collinhorton95@gmail.com.
 
 ## trades-runtime
 
-| Host | Status | Where |
-| --- | --- | --- |
-| Glama | Listed. Do not Deploy (workspace has no subscription). Latest badge 1.0.0-local. Listing commit was b8ffffe, not main 938e9ca9. | https://glama.ai/mcp/servers/AzielEliab/trades-runtime |
-| Official MCP Registry | Listed and active as io.github.AzielEliab/trades-runtime 1.0.0-local (published 2026-10-11). Remote https://trades-runtime.vibelock.workers.dev/mcp. Public registry search confirms it. | https://registry.modelcontextprotocol.io/ |
-| Docker MCP Catalog | Pull request open. Remote streamable-http, no OAuth. trades-runtime only, not merged. Do not open a new Docker PR from this log. | https://github.com/docker/mcp-registry/pull/5417 |
-| mcp.directory | Submitted 2026-10-03. On 2026-10-04 the site said "This repository has already been submitted. We'll review it soon!" Public page https://mcp.directory/servers/trades-runtime is 404. Not live. | https://mcp.directory/submit |
-| mcpservers.org | Live. Public page shows the server. | https://mcpservers.org/servers/azieleliab/trades-runtime |
-| MCP Market | Live (confirmed 2026-10-19). Public page shows the server as "Trades Runtime" linked to github.com/AzielEliab/trades-runtime. | https://mcpmarket.com/server/trades-runtime |
-| MCPHub.space | Live. Public page shows the server. | https://www.mcphub.space/servers/trades-runtime |
-| Cursor Directory | Not live. Not publicly listed. Could not verify a public page. | https://cursor.directory/plugins/new |
-| Smithery | Not live. https://smithery.ai/servers/@AzielEliab/trades-runtime is an empty SPA shell, no real listing. | https://smithery.ai/servers/@AzielEliab/trades-runtime |
-| LobeHub | Not live. No working public page. | https://lobehub.com/mcp |
-| mcp.so | Skipped. Only a $39 path. | https://mcp.so/submit |
-| PulseMCP | Skipped. Not live. Submissions paused (notice dated 2026-09-03). No public page. Search showed 0 servers. | https://www.pulsemcp.com/submit |
-
 Public door: https://trades-runtime.vibelock.workers.dev/mcp
 
-2026-10-19 (1:00 PM ET): the public Worker was redeployed from main (40df454), version id 4d91ca74-c7e7-4272-9f43-f9d36016cf5e. Its read-only tool descriptions and cite.json `local_package` now list the 6 local modules and 17 platform peers, with mode (file drop, or file drop plus read-only pull) and mapping confidence. Health still reports 1.0.0-local, live_backends false. Version unchanged, so the Official MCP Registry was not republished, and Glama was not touched. No host listing was edited. Live listings that mirror the GitHub README (mcpservers.org, MCP Market, MCPHub.space) need no manual edit. A host-side refresh, if any, would need that host's own login, which was not used.
+Verified 2026-12-17.
+
+### Live
+
+| Host | Status | Where |
+| --- | --- | --- |
+| Official MCP Registry | Live as io.github.AzielEliab/trades-runtime at 1.0.0. Remote https://trades-runtime.vibelock.workers.dev/mcp. | https://registry.modelcontextprotocol.io/ |
+| MCP Market | Live. Public page shows the server as "Trades Runtime" linked to github.com/AzielEliab/trades-runtime. | https://mcpmarket.com/server/trades-runtime |
+| mcpservers.org | Live. Public page shows the server. | https://mcpservers.org/servers/azieleliab/trades-runtime |
+| MCPHub.space | Live. Public page shows the server. | https://www.mcphub.space/servers/trades-runtime |
+| Glama | Live at 1.0.0-local. No paid Make Release, so the public badge stays 1.0.0-local. | https://glama.ai/mcp/servers/AzielEliab/trades-runtime |
+
+### Pending external review
+
+| Host | Status | Where |
+| --- | --- | --- |
+| awesome-mcp-servers | PR #20101 is open. Pending external review. | https://github.com/punkpeye/awesome-mcp-servers/pull/20101 |
+| Docker MCP Catalog | PR #5417 is open. Remote streamable-http, no OAuth. trades-runtime only, not merged. Do not open a new Docker PR from this log. | https://github.com/docker/mcp-registry/pull/5417 |
+| mcp.directory | Submitted. Pending review. Not live. | https://mcp.directory/submit |
+
+### Parked
+
+| Host | Status | Where |
+| --- | --- | --- |
+| Smithery | Parked. OTP required. Not a public listing. | https://smithery.ai/servers/@AzielEliab/trades-runtime |
+| LobeHub | Parked. OIDC sign-in required. | https://lobehub.com/mcp |
+| Cursor Directory | Parked. Vercel checkpoint. Not publicly listed. | https://cursor.directory/plugins/new |
+| PulseMCP | Parked. Submissions paused. | https://www.pulsemcp.com/submit |
+| mcp.so | Parked. Paid path only. | https://mcp.so/submit |
+
+Earlier check, 2026-10-19 (1:00 PM ET): the public Worker was redeployed from main (40df454), version id 4d91ca74-c7e7-4272-9f43-f9d36016cf5e. Its read-only tool descriptions and cite.json `local_package` listed the 6 local modules and 17 platform peers. Health at that time reported 1.0.0-local. Checked 2026-11-13: `/v1/health` is 1.0.0. Checked 2026-12-17: the Official MCP Registry is published at 1.0.0. Glama remains 1.0.0-local. This log does not deploy and does not Make Release.
 Source tip recorded on 2026-10-04: 938e9ca94b305c29f62da8b50d3f9b5bbd3bc53a
 
 ## aziel-runtime

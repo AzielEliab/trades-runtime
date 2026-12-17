@@ -71,6 +71,7 @@ export function healthBody(releaseReady: boolean, releaseBytes: number | null): 
     product_label: PRODUCT_LABEL,
     author: AUTHOR,
     identity: IDENTITY,
+    person_id: PERSON_ID,
     license: LICENSE,
     live_backends: false,
     pilot_started: false,
@@ -166,7 +167,7 @@ export function llmsTxt(): string {
 > Product label: ${PRODUCT_LABEL} (installable). Field Softwares 1.0 and Office Softwares 1.0 are ready for shop self-implementation. This Worker is the public demo. pilot_started false. live_backends false. No tenant data on this Worker.
 > Worker source pin is ${VERSION}. x-product-version and /v1/health in this source match that pin.
 > Already-running Worker checked ${OBSERVED_LIVE_WORKER_CHECKED} is ${OBSERVED_LIVE_WORKER_VERSION}. This source does not deploy.
-> Public Glama listing: Latest/releaseVersion ${GLAMA_PUBLIC_LATEST}. The Official MCP Registry still measures 1.0.0-local. Those public mirrors are behind the in-repo Softwares cite tip ${VERSION}. Catch-up pending. Local Softwares 1.0. Not a Field 1.0 claim. Not Office Softwares 1.0.
+> Public Glama listing: Latest/releaseVersion ${GLAMA_PUBLIC_LATEST}. Glama's public mirror remains at 1.0.0-local because paid Make Release is not used. The Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at ${VERSION}. Catch-up pending. Local Softwares 1.0. Not a Field 1.0 claim. Not Office Softwares 1.0.
 > License: ${LICENSE}
 > Worker: ${PUBLIC_ORIGIN}
 

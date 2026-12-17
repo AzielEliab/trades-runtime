@@ -211,6 +211,14 @@ describe("giveaway Worker routes", () => {
     expect((cite as { central_operator_pilot?: boolean }).central_operator_pilot).toBe(false);
     expect((cite as { tenant_data?: unknown }).tenant_data).toBeUndefined();
     expect((cite as { glama_listing_stale?: boolean }).glama_listing_stale).toBe(true);
+    expect((cite as { glama_note?: string }).glama_note).toContain(
+      "Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0"
+    );
+    expect((cite as { glama_note?: string }).glama_note).toContain(
+      "Glama's public mirror remains at 1.0.0-local"
+    );
+    expect((cite as { glama_note?: string }).glama_note).toContain("paid Make Release is not used");
+    expect((cite as { glama_note?: string }).glama_note).not.toContain("Official MCP Registry still measures");
     expect(cite.version).toBe((cite as { deployed_worker_version?: string }).deployed_worker_version);
     expect(cite.version).not.toBe((cite as { glama_public_version?: string }).glama_public_version);
     expect(cite.keywords.join(" ")).toMatch(/trades-runtime/);
@@ -419,6 +427,11 @@ describe("giveaway Worker routes", () => {
     expect(llms).toContain("without downloading first");
     expect(llms).toContain("Catch-up pending");
     expect(llms).toContain("Latest/releaseVersion 1.0.0-local");
+    expect(llms).toContain("Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0");
+    expect(llms).toContain("paid Make Release is not used");
+    expect(llms).not.toContain("Official MCP Registry still measures");
+    expect(ai).toContain("Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0");
+    expect(ai).not.toContain("Official MCP Registry still measures");
     expect(llms).not.toContain("The badge matches the Softwares cite tip");
     expect(llms).not.toContain("pre-0.4.4");
     expect(llms).not.toMatch(/does not claim the public Worker is already/);
@@ -561,10 +574,22 @@ describe("giveaway Worker routes", () => {
     const env = makeEnv();
     expect((await hit(env, "/v1/servicetitan/write")).status).toBe(404);
     const health = await (await hit(env, "/v1/health")).json() as {
+      person_id: string;
+      pilot_started: boolean;
+      field_claim: boolean;
+      live_backends: boolean;
+      pages: string;
+      tenant_data: boolean;
       servicetitan_write: boolean;
       probooks_write: boolean;
       hosted_company_os: boolean;
     };
+    expect(health.person_id).toBe("https://www.azieleliab.com/#aziel");
+    expect(health.pilot_started).toBe(false);
+    expect(health.field_claim).toBe(false);
+    expect(health.live_backends).toBe(false);
+    expect(health.pages).toBe("off");
+    expect(health.tenant_data).toBe(false);
     expect(health.servicetitan_write).toBe(false);
     expect(health.probooks_write).toBe(false);
     expect(health.hosted_company_os).toBe(false);

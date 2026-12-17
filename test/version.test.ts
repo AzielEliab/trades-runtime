@@ -54,6 +54,7 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
       glama_listing?: boolean;
       glama_public_version?: string;
       glama_public_latest?: string;
+      glama_note?: string;
       deployed_worker_version?: string;
       observed_live_worker_version?: string;
       observed_live_worker_checked?: string;
@@ -257,6 +258,12 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
     expect(cite.observed_live_worker_version).toBe("1.0.0");
     expect(cite.observed_live_worker_checked).toBe("2026-11-13");
     expect(cite.glama_listing_stale).toBe(true);
+    expect(cite.glama_note).toContain(
+      "Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0"
+    );
+    expect(cite.glama_note).toContain("Glama's public mirror remains at 1.0.0-local");
+    expect(cite.glama_note).toContain("paid Make Release is not used");
+    expect(cite.glama_note).not.toContain("Official MCP Registry still measures");
     expect(cite.version).toBe(cite.deployed_worker_version);
     expect(pkg.scripts).toMatchObject({
       mcp: "node cli/mcp-stdio.mjs",
@@ -293,6 +300,28 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
     expect(runtime.identity).toBe(IDENTITY);
     expect(cite.author).toBe(IDENTITY);
     expect(cite.identity).toBe(IDENTITY);
+  });
+
+  it("records the 2026-12-17 MCP directory status", () => {
+    const log = readFileSync("docs/mcp-directories.md", "utf8");
+    expect(log).toMatch(/Updated 2026-12-17/);
+    expect(log).toContain("### Live");
+    expect(log).toContain("### Pending external review");
+    expect(log).toContain("### Parked");
+    expect(log).toContain("io.github.AzielEliab/trades-runtime at 1.0.0");
+    expect(log).toContain("https://mcpmarket.com/server/trades-runtime");
+    expect(log).toContain("https://mcpservers.org/servers/azieleliab/trades-runtime");
+    expect(log).toContain("https://www.mcphub.space/servers/trades-runtime");
+    expect(log).toContain("Live at 1.0.0-local");
+    expect(log).toContain("https://github.com/punkpeye/awesome-mcp-servers/pull/20101");
+    expect(log).toContain("https://github.com/docker/mcp-registry/pull/5417");
+    expect(log).toMatch(/mcp\.directory \| Submitted\. Pending review/);
+    expect(log).toContain("OTP required");
+    expect(log).toContain("OIDC sign-in required");
+    expect(log).toContain("Vercel checkpoint");
+    expect(log).toContain("Submissions paused");
+    expect(log).toContain("Paid path only");
+    expect(log).not.toContain("Official MCP Registry | Listed and active as io.github.AzielEliab/trades-runtime 1.0.0-local");
   });
 
   it("locks public identity to Aziel Eliab only", () => {

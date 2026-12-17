@@ -106,14 +106,14 @@ const ITEMS: readonly LocalSoftwaresGateItem[] = [
     state: "open",
     label: "Glama Latest catch-up is pending",
     detail:
-      "Public Glama Latest/releaseVersion still measures 1.0.0-local. The Official MCP Registry still measures 1.0.0-local. The in-repo Softwares pin is 1.0.0. The badge does not match yet. Catch-up pending. This cut does not Make Release, does not republish the registry, and does not deploy. Not a Field 1.0 claim. Not Office Softwares 1.0."
+      "Public Glama Latest/releaseVersion still measures 1.0.0-local because paid Make Release is not used. The Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0. The in-repo Softwares pin is 1.0.0. The Glama badge does not match yet. Catch-up pending. This cut does not Make Release and does not deploy. Not a Field 1.0 claim. Not Office Softwares 1.0."
   },
   {
     id: "glama-public-badge",
     state: "open",
     label: "Public Glama Latest is still 1.0.0-local",
     detail:
-      "Checked 2026-10-02: https://glama.ai/mcp/servers/@AzielEliab/trades-runtime latestRelease.version is 1.0.0-local. The Official MCP Registry still measures 1.0.0-local. Catch-up to the in-repo pin 1.0.0 is pending. pilot_started false. live_backends false."
+      "Checked 2026-10-02: https://glama.ai/mcp/servers/@AzielEliab/trades-runtime latestRelease.version is 1.0.0-local. Checked 2026-12-17: the Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0. Glama's public mirror remains at 1.0.0-local because paid Make Release is not used. Catch-up to the in-repo pin 1.0.0 is pending. pilot_started false. live_backends false."
   },
   {
     id: "pages-off",
