@@ -7,7 +7,7 @@ X / Twitter: @AzielEliab https://x.com/AzielEliab
 > Product label: Local Softwares 1.0 (installable). Field Softwares 1.0 and Office Softwares 1.0 are ready for shop self-implementation. The public demo stays pilot_started false and live_backends false. No tenant data on the public Worker.
 > Worker source pin is 1.0.0. x-product-version and /v1/health in this source match that pin.
 > Already-running Worker checked 2026-11-13 is 1.0.0. This source does not deploy.
-> Public Glama listing: Latest/releaseVersion 1.0.0-local. The Official MCP Registry still measures 1.0.0-local. The public badge is still 1.0.0-local and does not match the in-repo Softwares cite tip 1.0.0. Catch-up pending. Local Softwares 1.0. Not a Field 1.0 claim. Not Office Softwares 1.0. glama.json version is the in-repo claim file at 1.0.0. The public Glama Latest badge is still 1.0.0-local. Catch-up pending.
+> Public Glama listing: Latest/releaseVersion 1.0.0-local. Glama's public mirror remains at 1.0.0-local because paid Make Release is not used. The Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0. The public badge is still 1.0.0-local and does not match the in-repo Softwares cite tip 1.0.0. Catch-up pending. Local Softwares 1.0. Not a Field 1.0 claim. Not Office Softwares 1.0. glama.json version is the in-repo claim file at 1.0.0. The public Glama Latest badge is still 1.0.0-local. Catch-up pending.
 > Status: live-pure core + stubs. BYO local ServiceTitan + ProBooks. Option C code-ready / pilot not started. Option D not started. No live backends. Pages off. Public get is the giveaway Worker.
 
 Product is src/. docs/ is a thin local UI. Implementer specs are at repo-root specs/. Public download: https://trades-runtime.vibelock.workers.dev/download
