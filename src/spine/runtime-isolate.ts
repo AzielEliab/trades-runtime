@@ -14,8 +14,29 @@ import {
 export const ALERTS_EXAMPLE_PATH = "data/runtime/alerts.json.example";
 
 export function sanitizeInstanceId(instanceId: string): string {
-  const id = instanceId.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-  if (!id || id === "shared" || id === "hosted" || id === "tenants") {
+  const raw = instanceId.trim().toLowerCase();
+  if (
+    !raw ||
+    raw === "." ||
+    raw === ".." ||
+    raw.startsWith(".") ||
+    raw.includes("..") ||
+    raw.includes("/") ||
+    raw.includes("\\")
+  ) {
+    throw new Error("runtime isolate requires a local instance id (no traversal or hidden segments)");
+  }
+  const id = raw.replace(/[^a-z0-9._-]+/g, "-");
+  if (
+    !id ||
+    id === "." ||
+    id === ".." ||
+    id.startsWith(".") ||
+    id.includes("..") ||
+    id === "shared" ||
+    id === "hosted" ||
+    id === "tenants"
+  ) {
     throw new Error("runtime isolate requires a local instance id (not shared/hosted/tenants)");
   }
   return id;
