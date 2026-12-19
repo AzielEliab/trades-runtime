@@ -1,5 +1,7 @@
 # Trades-Runtime
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-azieleliab-trades-runtime-f83ae793/badge.svg)](https://www.tensorblock.co/mcp/servers/github-azieleliab-trades-runtime-f83ae793)
+
 Private **TypeScript runtime** for a shadow-first AI operating system / company operating intelligence layer. Field trades: HVAC, plumbing, electrical, sewer, and cross-trades.
 
 **Author / identity:** Aziel Eliab only. See [`IDENTITY.md`](IDENTITY.md). No legal name, home, or county on exports.  
