@@ -145,6 +145,7 @@ export function analyzeInventory(lines: readonly InventoryLine[], needs: readonl
     list.push(line);
     warehouseBySku.set(line.sku, list);
   }
+  const surplusLeft = new Map<string, number>();
   for (const line of lines) {
     if (line.locationType !== "truck" || isUncounted(line) || line.minPar === null) continue;
     const available = availableQty(line) ?? 0;
@@ -155,11 +156,16 @@ export function analyzeInventory(lines: readonly InventoryLine[], needs: readonl
     for (const house of houses) {
       if (remaining <= 0) break;
       if (isUncounted(house) || house.minPar === null) continue;
-      const houseAvailable = availableQty(house) ?? 0;
-      const surplus = Math.max(0, houseAvailable - house.minPar);
+      const key = `${house.locationId}:${house.sku}`;
+      let surplus = surplusLeft.get(key);
+      if (surplus === undefined) {
+        const houseAvailable = availableQty(house) ?? 0;
+        surplus = Math.max(0, houseAvailable - house.minPar);
+      }
       const quantity = Math.min(remaining, surplus);
       if (quantity <= 0) continue;
       remaining -= quantity;
+      surplusLeft.set(key, surplus - quantity);
       transfers.push({
         sku: line.sku,
         partName: line.partName,
@@ -275,10 +281,11 @@ function readinessFor(need: JobPartNeed, lines: readonly InventoryLine[]): Parts
 }
 
 export function worstReadiness(rows: readonly PartsReadiness[]): PartsReadinessStatus {
+  // Higher is better. uncounted (10 pts) is worse than a warehouse stop (14 pts).
   const rank: Record<PartsReadinessStatus, number> = {
     ready: 5,
-    uncounted: 4,
-    "warehouse-stop": 3,
+    "warehouse-stop": 4,
+    uncounted: 3,
     short: 2,
     "no-truck": 1
   };

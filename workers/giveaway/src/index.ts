@@ -30,7 +30,8 @@ import {
   type CountStore
 } from "./counters.js";
 import { CONTENT_SIGNAL, INDEXNOW_KEY, RELEASE_FILENAME, VERSION } from "./identity.js";
-import { renderConnect, renderDoors, renderLanding, renderLocalDesk } from "./landing.js";
+import { CONNECT_COPY_JS, HOME_STATS_JS, renderConnect, renderDoors, renderLanding, renderLocalDesk } from "./landing.js";
+import { OPS_JS } from "./ops-ui.js";
 import { handleMcp } from "./mcp.js";
 import { loadReleaseBytes, releaseHeaders } from "./release.js";
 
@@ -54,8 +55,39 @@ export default {
 const CORS_ALLOW_HEADERS = "Accept, Content-Type, MCP-Protocol-Version, Mcp-Session-Id, Authorization";
 const CORS_EXPOSE_HEADERS = "Mcp-Session-Id";
 
+/** HTML CSP. Scripts are same-origin files. style-src keeps unsafe-inline for the page <style> blocks and bar width. */
+export const HTML_CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'"
+].join("; ");
+
 export async function handleRequest(request: Request, env: Env, ctx?: WorkerContext): Promise<Response> {
-  return applyCors(stampContentSignal(await routeRequest(request, env, ctx)));
+  return applySecurityHeaders(applyCors(stampContentSignal(await routeRequest(request, env, ctx))));
+}
+
+function applySecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "no-referrer");
+  const type = (headers.get("Content-Type") ?? "").toLowerCase();
+  if (type.includes("text/html")) headers.set("Content-Security-Policy", HTML_CONTENT_SECURITY_POLICY);
+  if (response.status === 204 || response.status === 205 || response.status === 304) {
+    return new Response(null, { status: response.status, statusText: response.statusText, headers });
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 function applyCors(response: Response): Response {
@@ -180,6 +212,9 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
   }
   if (pathname === "/icon.svg") return text(appIconSvg(), "image/svg+xml; charset=utf-8");
   if (pathname === "/sw.js") return text(serviceWorkerJs(), "text/javascript; charset=utf-8");
+  if (pathname === "/ops.js") return text(OPS_JS, "application/javascript; charset=utf-8");
+  if (pathname === "/home.js") return text(HOME_STATS_JS, "application/javascript; charset=utf-8");
+  if (pathname === "/connect.js") return text(CONNECT_COPY_JS, "application/javascript; charset=utf-8");
   if (pathname === "/openapi.json") return json(openApiSpec());
   if (pathname === "/mcp") {
     const release = await peekRelease(env, request.url);

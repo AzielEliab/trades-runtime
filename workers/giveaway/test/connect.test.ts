@@ -86,7 +86,7 @@ describe("public MCP connect", () => {
     expect(ok.headers.get("mcp-protocol-version")).toBe("2025-11-25");
   });
 
-  it("marks all four tools readOnlyHint and does not write", async () => {
+  it("marks all nine public tools readOnlyHint and does not write", async () => {
     const kv = new MemoryKV();
     const env = makeEnv({ kv });
     const listed = await hit(env, "/mcp", rpc("tools/list", 1));

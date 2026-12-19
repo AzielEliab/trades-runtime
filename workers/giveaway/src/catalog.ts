@@ -116,6 +116,7 @@ export function citeBody(): Record<string, unknown> {
     central_operator_pilot: false,
     hosted_company_os: false,
     pages: "off",
+    tenant_data: false,
     glama_listing: false,
     glama_public_version: GLAMA_PUBLIC_VERSION,
     glama_public_latest: GLAMA_PUBLIC_LATEST,
@@ -135,6 +136,26 @@ export function citeBody(): Record<string, unknown> {
     mcp: `${PUBLIC_ORIGIN}/mcp`,
     skill: `${PUBLIC_ORIGIN}/v1/skill`,
     llms: `${PUBLIC_ORIGIN}/llms.txt`,
+    agent_phonebook: `${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json`,
+    mcp_tools: [
+      "trades_runtime_health",
+      "trades_runtime_stats",
+      "trades_runtime_cite",
+      "trades_runtime_skill",
+      "trades_runtime_inventory",
+      "trades_runtime_dispatch",
+      "trades_runtime_eta",
+      "trades_runtime_revenue",
+      "trades_runtime_tethers"
+    ],
+    ops_api: [
+      `${PUBLIC_ORIGIN}/api/ops/sample.json`,
+      `${PUBLIC_ORIGIN}/api/ops/inventory.json`,
+      `${PUBLIC_ORIGIN}/api/ops/dispatch.json`,
+      `${PUBLIC_ORIGIN}/api/ops/eta.json`,
+      `${PUBLIC_ORIGIN}/api/ops/revenue.json`,
+      `${PUBLIC_ORIGIN}/api/ops/tethers.json`
+    ],
     ai: `${PUBLIC_ORIGIN}/ai.txt`,
     humans: `${PUBLIC_ORIGIN}/humans.txt`,
     robots: `${PUBLIC_ORIGIN}/robots.txt`,
@@ -206,6 +227,11 @@ Platform peers: ${LOCAL_PLATFORM_PEERS.map((p) => `${p.label} (${p.mode}, mappin
 Field tethers: ${FIELD_TETHERS.map((tether) => tether.label).join(", ")}
 Distributors: ${DISTRIBUTOR_PEERS.map((tether) => tether.label).join(", ")}
 
+## MCP tools
+Read-only tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers.
+Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json.
+Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json
+
 ## AI clients
 ${COMPATIBLE_AI_CLIENTS.map((name) => `- ${name}`).join("\n")}
 
@@ -229,7 +255,10 @@ Connect: ${PUBLIC_ORIGIN}/connect
 
 Local-first BYO TypeScript runtime for HVAC, plumbing, electrical, sewer, and cross-trades.
 People bring their own ServiceTitan and ProBooks. Humans use the giveaway Worker UI on this VibeLock host (browser / PWA) without downloading first. Agents use OpenAPI and MCP. The optional counted pack is GET /download. The operator desk still installs on the operator machine.
-Thin OpenAPI/MCP for health, stats, cite, and this skill.
+Thin OpenAPI/MCP for health, stats, cite, skill, inventory, dispatch, eta, revenue, and tethers.
+Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers.
+Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json.
+Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json.
 
 ## In the local package (not on this Worker)
 
@@ -337,13 +366,23 @@ export function openApiSpec(): Record<string, unknown> {
       "/api/ops/revenue.json": { get: { summary: "Sample daily through annual revenue goals." } },
       "/api/ops/tethers.json": { get: { summary: "Field tethers and distributor peers, including Jobber, HomePro, ServiceTitan, Bluon, and Fieldpiece." } },
       "/manifest.webmanifest": { get: { summary: "PWA manifest. No external fonts or scripts." } },
+      "/local-desk": {
+        get: { summary: "Install notes for the local operator desk. HTML. This Worker does not host tenant metrics." }
+      },
+      "/icon.svg": { get: { summary: "PWA icon. image/svg+xml." } },
+      "/sw.js": { get: { summary: "Service worker. Network-only fetch. text/javascript." } },
+      "/ops.js": {
+        get: { summary: "Operations preview script. application/javascript. No inline script. nosniff." }
+      },
+      "/home.js": { get: { summary: "Homepage counter refresh script. application/javascript." } },
+      "/connect.js": { get: { summary: "Connect page copy-button script. application/javascript." } },
       "/openapi.json": { get: { summary: "This OpenAPI document." } },
       "/mcp": {
         get: { summary: "MCP transport note. Use POST for JSON-RPC." },
         post: {
           summary: "Read-only MCP JSON-RPC (initialize, tools/list, tools/call)",
           description:
-            "Tools: health, stats, cite, skill. Each tool sets readOnlyHint true. Public, no OAuth. initialize echoes 2025-11-25 when the client requests it, and still echoes 2024-11-05, 2025-03-26, and 2025-06-18. Does not increment counters. cite and skill describe the local package's modules and platform peers; none of them runs here."
+            "Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers. Each tool sets readOnlyHint true. Public, no OAuth. Sample ops JSON is /api/ops/*.json. Agent phonebook is /.well-known/agent-phonebook.json. initialize echoes 2025-11-25 when the client requests it, and still echoes 2024-11-05, 2025-03-26, and 2025-06-18. Does not increment counters. cite and skill describe the local package's modules and platform peers; none of them runs here."
         }
       }
     }

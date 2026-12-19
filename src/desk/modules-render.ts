@@ -6,6 +6,7 @@ import type { TruckStockBoard } from "../modules/truck-stock-plan.js";
 import type { CallbackRootCauseBoard, Rollup } from "../modules/callback-root-cause.js";
 import { PLATFORM_KINDS, PLATFORM_SPECS } from "../spine/platforms/catalog.js";
 import type { ShopInventoryBoard } from "../modules/shop-inventory.js";
+import { isUncounted } from "../domain/shop-inventory.js";
 import type { GpsDispatchBoard } from "../modules/gps-dispatch.js";
 import type { EtaClockBoard } from "../modules/eta-clock.js";
 import type { RevenueGoalsBoard } from "../modules/revenue-goals.js";
@@ -160,7 +161,7 @@ export function renderCallbacksPanel(board: CallbackRootCauseBoard): string {
 
 export function renderShopInventoryPanel(board: ShopInventoryBoard): string {
   const rows = board.lines
-    .map((line) => `<tr data-scope="${esc(line.locationType)}" data-trade="${esc(line.trade)}"><td>${esc(line.locationType)}</td><td>${esc(line.truckName || line.locationId)}</td><td>${cell(line.bin)}</td><td>${esc(line.sku)}</td><td>${esc(line.partName)}</td><td>${esc(line.trade)}</td><td>${cell(line.preferredDistributor)}</td><td>${line.onHand === null ? "uncounted" : cell(line.onHand)}</td><td>${cell(line.reserved)}</td><td>${cell(line.minPar)}</td><td>${cell(line.unitCost)}</td><td>${line.lastCountedAt ? esc(line.lastCountedAt) : "uncounted"}</td></tr>`)
+    .map((line) => `<tr data-scope="${esc(line.locationType)}" data-trade="${esc(line.trade)}"><td>${esc(line.locationType)}</td><td>${esc(line.truckName || line.locationId)}</td><td>${cell(line.bin)}</td><td>${esc(line.sku)}</td><td>${esc(line.partName)}</td><td>${esc(line.trade)}</td><td>${cell(line.preferredDistributor)}</td><td>${isUncounted(line) ? "uncounted" : cell(line.onHand)}</td><td>${cell(line.reserved)}</td><td>${cell(line.minPar)}</td><td>${cell(line.unitCost)}</td><td>${line.lastCountedAt ? esc(line.lastCountedAt) : "uncounted"}</td></tr>`)
     .join("");
   const transfers = board.transfers.map((row) => `<li>${esc(row.quantity)} ${esc(row.sku)} from ${esc(row.fromLocationId)} to ${esc(row.toTruckName || row.toLocationId)}. ${esc(row.reason)}</li>`).join("");
   return `<section class="panel lift" id="shop-inventory-board" data-view="section:shop-inventory">
