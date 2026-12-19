@@ -2,7 +2,7 @@
 
 Updated 2026-12-17. This is the update list. Do not mark a host live until its page actually shows the server.
 
-Free plans only. No payments. Paid Glama Make Release is not used. Forms on 2026-10-04 used collinhorton95@gmail.com.
+Free plans only. No payments. Paid Glama Make Release is not used. Forms on 2026-10-04 were filed as [Aziel Eliab](https://github.com/AzielEliab/trades-runtime).
 
 ## trades-runtime
 
