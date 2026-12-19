@@ -24,8 +24,8 @@ The loopback operator desk (`npm run desk` on `127.0.0.1:4174`) is the human app
 
 Report privately. Do not open a public GitHub issue, discussion, or pull request that includes exploit details, proof-of-concept code, credentials, or shop or customer data.
 
-- Email [collinhorton95@gmail.com](mailto:collinhorton95@gmail.com). This is Aziel Eliab's contact for this repository.
-- Or open a [private GitHub security advisory](https://github.com/AzielEliab/trades-runtime/security/advisories/new) on `AzielEliab/trades-runtime`.
+- Open a private report with [GitHub Private Vulnerability Reporting](https://github.com/AzielEliab/trades-runtime/security/advisories) (Security Advisories) on `AzielEliab/trades-runtime`.
+- Public maintainer: [Aziel Eliab](https://www.azieleliab.com/#aziel).
 
 Include the version (`1.0.x`), whether you used the local desk, the CLI, or the public Worker, and the impact you observed. Redact secrets and customer or shop records. A report that only describes the public honesty flags (`pilot_started` false, `live_backends` false, Pages off, no tenant data on the Worker) is not a vulnerability.
 
