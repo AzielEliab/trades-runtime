@@ -1,4 +1,7 @@
 import { citeBody, healthBody, json, jsonLd, llmsTxt, openApiSpec, skillMarkdown, statsBody, text } from "./catalog.js";
+import { OPS_SAMPLE } from "../../../src/domain/ops-sample.js";
+import { agentPhonebook } from "./phonebook.js";
+import { appIconSvg, serviceWorkerJs, webManifest } from "./pwa.js";
 import {
   claudeDesktopInstallDocument,
   cursorInstallDocument,
@@ -145,6 +148,38 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
   if (pathname === "/v1/skill" || pathname === "/skill.md") {
     return text(skillMarkdown(), "text/markdown; charset=utf-8");
   }
+  if (pathname === "/.well-known/agent-phonebook.json") return json(agentPhonebook());
+  if (pathname === "/api/ops/sample.json") return json(OPS_SAMPLE);
+  if (pathname === "/api/ops/inventory.json") {
+    return json({ banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, tenant_data: false, inventory: OPS_SAMPLE.inventory });
+  }
+  if (pathname === "/api/ops/dispatch.json") {
+    return json({ banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, tenant_data: false, liveGps: false, dispatch: OPS_SAMPLE.dispatch });
+  }
+  if (pathname === "/api/ops/eta.json") {
+    return json({ banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, tenant_data: false, liveGps: false, eta: OPS_SAMPLE.eta });
+  }
+  if (pathname === "/api/ops/revenue.json") {
+    return json({ banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, tenant_data: false, revenue: OPS_SAMPLE.revenue });
+  }
+  if (pathname === "/api/ops/tethers.json") {
+    return json({
+      banner: OPS_SAMPLE.banner,
+      dataLabel: OPS_SAMPLE.dataLabel,
+      tenant_data: false,
+      fieldTethers: OPS_SAMPLE.fieldTethers,
+      distributors: OPS_SAMPLE.distributors,
+      tethers: OPS_SAMPLE.tethers
+    });
+  }
+  if (pathname === "/manifest.webmanifest") {
+    return new Response(JSON.stringify(webManifest(), null, 2) + "\n", {
+      status: 200,
+      headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+  if (pathname === "/icon.svg") return text(appIconSvg(), "image/svg+xml; charset=utf-8");
+  if (pathname === "/sw.js") return text(serviceWorkerJs(), "text/javascript; charset=utf-8");
   if (pathname === "/openapi.json") return json(openApiSpec());
   if (pathname === "/mcp") {
     const release = await peekRelease(env, request.url);

@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "sourceKind": "winsupply",
+  "note": "Synthetic winsupply catalog and PO export. Not customer data.",
+  "catalog": [
+    {
+      "sku": "WIN-CAP-1",
+      "description": "Capacitor 45/5",
+      "price": 18.4,
+      "available": 12,
+      "updatedAt": "2026-10-18"
+    }
+  ],
+  "purchaseOrders": [
+    {
+      "poNumber": "PO-WIN-100",
+      "status": "open",
+      "total": 184,
+      "orderedAt": "2026-10-18"
+    }
+  ]
+}

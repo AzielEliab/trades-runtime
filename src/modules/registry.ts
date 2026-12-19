@@ -5,6 +5,10 @@ import { buildAgreementBoard } from "./agreements.js";
 import { buildWarrantyClaimBoard } from "./warranty-claims.js";
 import { buildTruckStockBoard } from "./truck-stock-plan.js";
 import { buildCallbackRootCauseBoard } from "./callback-root-cause.js";
+import { buildShopInventoryBoard } from "./shop-inventory.js";
+import { buildGpsDispatchBoard } from "./gps-dispatch.js";
+import { buildEtaClockBoard } from "./eta-clock.js";
+import { buildRevenueGoalsBoard } from "./revenue-goals.js";
 
 /** Read-only module boards for the local desk and the local MCP. */
 export interface ModuleReadTool {
@@ -58,6 +62,38 @@ export const MODULE_READ_TOOLS: ModuleReadTool[] = [
     route: "/api/callbacks",
     description: "Callback root cause: explicit callbacks linked to the original job, tech, part, equipment model, and install step, rolled up by each. Links come only from explicit references. Read-only; not a skill score.",
     build: buildCallbackRootCauseBoard
+  },
+  {
+    name: "trades_runtime_shop_inventory",
+    module: "shop_inventory",
+    route: "/api/shop-inventory",
+    description:
+      "Truck and in-house warehouse inventory: location, bin, SKU, trade, preferred distributor, on-hand, reserved, par, shop unit cost, last counted. Uncounted stays unknown. Below-par alerts, warehouse-to-truck transfer recommendations, and job parts readiness. Read-only; nothing is ordered.",
+    build: buildShopInventoryBoard
+  },
+  {
+    name: "trades_runtime_gps_dispatch",
+    module: "gps_dispatch",
+    route: "/api/gps-dispatch",
+    description:
+      "Right-tech-to-right-call ranking from shop-supplied trades, certifications, truck parts, coordinates, and SLA windows. Haversine miles plus a road-factor drive time, pluggable for a local routing provider. Not a live GPS feed. Suggestions only. No auto-dispatch.",
+    build: buildGpsDispatchBoard
+  },
+  {
+    name: "trades_runtime_eta_clock",
+    module: "eta_clock",
+    route: "/api/eta-clock",
+    description:
+      "Per-technician and office ETA to the next call: current job remaining seconds plus estimated drive seconds, target arrival, and on_time, tight, or behind. Read-only. Not a live vehicle track.",
+    build: buildEtaClockBoard
+  },
+  {
+    name: "trades_runtime_revenue_goals",
+    module: "revenue_goals",
+    route: "/api/revenue-goals",
+    description:
+      "Revenue goals for daily, weekly, monthly, quarterly, and annual horizons: shop target vs actual, percent to goal, variance, elapsed-time pace, on-track or behind, by trade and technician. Not a skill score. Read-only.",
+    build: buildRevenueGoalsBoard
   }
 ];
 

@@ -5,6 +5,10 @@ import type { WarrantyClaimBoard } from "../modules/warranty-claims.js";
 import type { TruckStockBoard } from "../modules/truck-stock-plan.js";
 import type { CallbackRootCauseBoard, Rollup } from "../modules/callback-root-cause.js";
 import { PLATFORM_KINDS, PLATFORM_SPECS } from "../spine/platforms/catalog.js";
+import type { ShopInventoryBoard } from "../modules/shop-inventory.js";
+import type { GpsDispatchBoard } from "../modules/gps-dispatch.js";
+import type { EtaClockBoard } from "../modules/eta-clock.js";
+import type { RevenueGoalsBoard } from "../modules/revenue-goals.js";
 
 function esc(value: unknown): string {
   return String(value ?? "")
@@ -154,6 +158,65 @@ export function renderCallbacksPanel(board: CallbackRootCauseBoard): string {
     </section>`;
 }
 
+export function renderShopInventoryPanel(board: ShopInventoryBoard): string {
+  const rows = board.lines
+    .map((line) => `<tr data-scope="${esc(line.locationType)}" data-trade="${esc(line.trade)}"><td>${esc(line.locationType)}</td><td>${esc(line.truckName || line.locationId)}</td><td>${cell(line.bin)}</td><td>${esc(line.sku)}</td><td>${esc(line.partName)}</td><td>${esc(line.trade)}</td><td>${cell(line.preferredDistributor)}</td><td>${line.onHand === null ? "uncounted" : cell(line.onHand)}</td><td>${cell(line.reserved)}</td><td>${cell(line.minPar)}</td><td>${cell(line.unitCost)}</td><td>${line.lastCountedAt ? esc(line.lastCountedAt) : "uncounted"}</td></tr>`)
+    .join("");
+  const transfers = board.transfers.map((row) => `<li>${esc(row.quantity)} ${esc(row.sku)} from ${esc(row.fromLocationId)} to ${esc(row.toTruckName || row.toLocationId)}. ${esc(row.reason)}</li>`).join("");
+  return `<section class="panel lift" id="shop-inventory-board" data-view="section:shop-inventory">
+      <h2>Inventory (trucks and in-house)</h2>
+      <p class="quiet">${esc(board.note)}</p>
+      ${sourceLine(board.source, "shop-inventory")}
+      <p>${board.totals.warehouseLines} in-house line(s). ${board.totals.truckLines} truck line(s). ${board.totals.belowPar} below par. ${board.totals.uncounted} uncounted.</p>
+      ${alertList(board.alerts.map((alert) => ({ severity: alert.kind === "below-par" ? "hold" : "watch", message: alert.message })))}
+      ${transfers ? `<ul>${transfers}</ul>` : `<p class="quiet">No warehouse-to-truck transfer from the counted lines.</p>`}
+      <div class="table-scroll"><table><thead><tr><th>Scope</th><th>Location</th><th>Bin</th><th>SKU</th><th>Part</th><th>Trade</th><th>Distributor</th><th>On hand</th><th>Reserved</th><th>Par</th><th>Unit cost</th><th>Last counted</th></tr></thead><tbody>${rows || `<tr><td colspan="12">No inventory lines on file.</td></tr>`}</tbody></table></div>
+    </section>`;
+}
+
+export function renderGpsDispatchPanel(board: GpsDispatchBoard): string {
+  const blocks = board.calls
+    .map((row) => {
+      const candidates = row.candidates
+        .map((tech) => `<tr><td>${cell(tech.rank)}</td><td>${esc(tech.technicianName)}</td><td>${cell(tech.score)}</td><td>${cell(tech.miles)}</td><td>${cell(tech.driveMinutes)}</td><td>${esc(tech.partsReadiness)}</td><td>${cell(tech.etaStatus)}</td><td>${esc(tech.explanation.join(" "))}</td></tr>`)
+        .join("");
+      return `<h3>${esc(row.call.id)} · ${esc(row.call.label)}</h3><p class="quiet">${esc(row.call.trade)} · ${esc(row.call.priority)} · ${esc(row.call.status)}</p><div class="table-scroll"><table><thead><tr><th>Rank</th><th>Tech</th><th>Score</th><th>Miles</th><th>Drive min</th><th>Parts</th><th>ETA</th><th>Why</th></tr></thead><tbody>${candidates || `<tr><td colspan="8">No technicians on file.</td></tr>`}</tbody></table></div>`;
+    })
+    .join("");
+  return `<section class="panel lift" id="gps-dispatch-board" data-view="section:gps-dispatch">
+      <h2>Dispatch and GPS routing</h2>
+      <p class="quiet">${esc(board.note)} Provider ${esc(board.providerId)}.</p>
+      ${sourceLine(board.source, "gps-dispatch")}
+      ${blocks || `<p>No open calls on file.</p>`}
+    </section>`;
+}
+
+export function renderEtaClockPanel(board: EtaClockBoard): string {
+  const rows = board.clocks
+    .map((clock) => `<tr><td>${esc(clock.technicianName)}</td><td>${cell(clock.nextCallId)}</td><td class="eta-clock" data-seconds="${cell(clock.totalSeconds)}">${esc(clock.countdown)}</td><td>${cell(clock.targetArrival)}</td><td>${esc(clock.status)}</td><td>${cell(clock.currentJobRemainingSeconds)}</td><td>${cell(clock.estimatedDriveSeconds)}</td></tr>`)
+    .join("");
+  const office = board.office ? `${esc(board.office.technicianName)} · ${esc(board.office.countdown)} · ${esc(board.office.status)}` : "No next call on file.";
+  return `<section class="panel lift" id="eta-clock-board" data-view="section:eta-clock">
+      <h2>Office ETA to next call</h2>
+      <p class="quiet">${esc(board.note)}</p>
+      ${sourceLine(board.source, "eta-clock")}
+      <p>Office next: ${office}</p>
+      <div class="table-scroll"><table><thead><tr><th>Tech</th><th>Next call</th><th>Countdown</th><th>Arrival</th><th>Status</th><th>Remaining s</th><th>Drive s</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No clocks on file.</td></tr>`}</tbody></table></div>
+    </section>`;
+}
+
+export function renderRevenueGoalsPanel(board: RevenueGoalsBoard): string {
+  const rows = board.horizons
+    .map((row) => `<tr data-horizon="${esc(row.horizon)}"><td>${esc(row.horizon)}</td><td>${cell(row.target)}</td><td>${cell(row.actual)}</td><td>${cell(row.percentToGoal)}</td><td>${cell(row.variance)}</td><td>${cell(row.expectedPace)}</td><td>${esc(row.status)}</td><td>${esc(row.byTrade.map((slice) => `${slice.label} ${slice.actual}`).join(", "))}</td><td>${esc(row.byTechnician.map((slice) => `${slice.label} ${slice.actual}`).join(", "))}</td></tr>`)
+    .join("");
+  return `<section class="panel lift" id="revenue-goals-board" data-view="section:revenue-goals">
+      <h2>Revenue goals</h2>
+      <p class="quiet">${esc(board.note)}</p>
+      ${sourceLine(board.source, "revenue-goals")}
+      <div class="table-scroll"><table><thead><tr><th>Horizon</th><th>Target</th><th>Actual</th><th>% to goal</th><th>Variance</th><th>Expected pace</th><th>Status</th><th>By trade</th><th>By technician</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`;
+}
+
 /** Platform peers with their mode and mapping confidence, so an adopter sees which mappers need a real export to confirm. */
 export function renderPlatformPeersPanel(): string {
   const rows = PLATFORM_KINDS.map((kind) => {
@@ -183,6 +246,10 @@ export function renderModulePanels(boards: Record<string, unknown>): string {
   if (boards.warranty_claims) out.push(renderWarrantyClaimsPanel(boards.warranty_claims as WarrantyClaimBoard));
   if (boards.truck_stock) out.push(renderTruckStockPanel(boards.truck_stock as TruckStockBoard));
   if (boards.callbacks) out.push(renderCallbacksPanel(boards.callbacks as CallbackRootCauseBoard));
+  if (boards.shop_inventory) out.push(renderShopInventoryPanel(boards.shop_inventory as ShopInventoryBoard));
+  if (boards.gps_dispatch) out.push(renderGpsDispatchPanel(boards.gps_dispatch as GpsDispatchBoard));
+  if (boards.eta_clock) out.push(renderEtaClockPanel(boards.eta_clock as EtaClockBoard));
+  if (boards.revenue_goals) out.push(renderRevenueGoalsPanel(boards.revenue_goals as RevenueGoalsBoard));
   out.push(renderPlatformPeersPanel());
   return out.join("\n    ");
 }

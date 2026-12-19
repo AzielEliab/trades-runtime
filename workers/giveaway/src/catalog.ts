@@ -28,7 +28,7 @@ import {
   ecosystemCrossReference
 } from "./identity.js";
 import { STATS_NOTE, type FleetStats } from "./counters.js";
-import { LOCAL_CATALOG_NOTE, LOCAL_MODULES, LOCAL_PLATFORM_PEERS } from "./local-catalog.js";
+import { DISTRIBUTOR_PEERS, FIELD_TETHERS, LOCAL_CATALOG_NOTE, LOCAL_MODULES, LOCAL_PLATFORM_PEERS } from "./local-catalog.js";
 
 export function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data, null, 2) + "\n", {
@@ -152,7 +152,9 @@ export function citeBody(): Record<string, unknown> {
       runs_here: false,
       note: LOCAL_CATALOG_NOTE,
       modules: LOCAL_MODULES.map((m) => ({ ...m })),
-      platform_peers: LOCAL_PLATFORM_PEERS.map((p) => ({ ...p }))
+      platform_peers: LOCAL_PLATFORM_PEERS.map((p) => ({ ...p })),
+      field_tethers: FIELD_TETHERS.map((tether) => ({ ...tether })),
+      distributors: DISTRIBUTOR_PEERS.map((tether) => ({ ...tether }))
     },
     how_to_cite: `Eliab, Aziel. (2026). ${PRODUCT_TITLE} ${VERSION} [Software]. ${LICENSE}. ${REPOSITORY} · ${PUBLIC_ORIGIN}/`
   };
@@ -201,6 +203,8 @@ tar -xzf ${RELEASE_FILENAME}
 ${LOCAL_CATALOG_NOTE}
 Modules: ${LOCAL_MODULES.map((m) => m.slug).join(", ")}
 Platform peers: ${LOCAL_PLATFORM_PEERS.map((p) => `${p.label} (${p.mode}, mapping ${p.mappingConfidence})`).join("; ")}
+Field tethers: ${FIELD_TETHERS.map((tether) => tether.label).join(", ")}
+Distributors: ${DISTRIBUTOR_PEERS.map((tether) => tether.label).join(", ")}
 
 ## AI clients
 ${COMPATIBLE_AI_CLIENTS.map((name) => `- ${name}`).join("\n")}
@@ -236,6 +240,9 @@ ${LOCAL_MODULES.map((m) => `- ${m.slug}: ${m.summary}`).join("\n")}
 
 Platform peers (folder data/inbound/<kind>/):
 ${LOCAL_PLATFORM_PEERS.map((p) => `- ${p.label}: ${p.mode === "file-drop" ? "file drop only" : "file drop + optional read-only pull"}; mapping ${p.mappingConfidence}`).join("\n")}
+
+Field tethers: ${FIELD_TETHERS.map((tether) => tether.label).join(", ")}
+Distributors: ${DISTRIBUTOR_PEERS.map((tether) => tether.label).join(", ")}
 
 ## Honest counters
 
@@ -320,6 +327,16 @@ export function openApiSpec(): Record<string, unknown> {
       "/install/vscode.json": { get: { summary: "VS Code mcp.json snippet. servers + type http." } },
       "/install/claude-desktop.json": { get: { summary: "Claude desktop mcpServers snippet. URL only. No authentication." } },
       "/v1/skill": { get: { summary: "Agent skill markdown, including what the local package carries (modules, platform peers, mapping confidence)." } },
+      "/.well-known/agent-phonebook.json": {
+        get: { summary: "Agent Phonebook claim file. application/json. No tenant data." }
+      },
+      "/api/ops/sample.json": { get: { summary: "Sample demo operations snapshot. Not tenant data." } },
+      "/api/ops/inventory.json": { get: { summary: "Sample truck and in-house inventory. Not tenant data." } },
+      "/api/ops/dispatch.json": { get: { summary: "Sample right-tech GPS routing ranks. Not a live GPS feed." } },
+      "/api/ops/eta.json": { get: { summary: "Sample office ETA clocks. Not a live vehicle track." } },
+      "/api/ops/revenue.json": { get: { summary: "Sample daily through annual revenue goals." } },
+      "/api/ops/tethers.json": { get: { summary: "Field tethers and distributor peers, including Jobber, HomePro, ServiceTitan, Bluon, and Fieldpiece." } },
+      "/manifest.webmanifest": { get: { summary: "PWA manifest. No external fonts or scripts." } },
       "/openapi.json": { get: { summary: "This OpenAPI document." } },
       "/mcp": {
         get: { summary: "MCP transport note. Use POST for JSON-RPC." },

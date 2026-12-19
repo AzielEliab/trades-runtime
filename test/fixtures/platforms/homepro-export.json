@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "sourceKind": "homepro",
+  "note": "Synthetic HomePro export. Not customer data.",
+  "jobs": [
+    {
+      "id": "HP-JOB-1",
+      "status": "scheduled",
+      "scheduledStart": "2026-10-20T14:00:00Z",
+      "customerId": "HP-C-1",
+      "customerName": "Synthetic Client H",
+      "technicianId": "HP-T-1",
+      "technicianName": "Synthetic Tech H",
+      "total": 240,
+      "serviceAddress": "9 Synthetic Rd"
+    }
+  ],
+  "customers": [
+    {
+      "id": "HP-C-1",
+      "name": "Synthetic Client H"
+    }
+  ],
+  "technicians": [
+    {
+      "id": "HP-T-1",
+      "name": "Synthetic Tech H"
+    }
+  ]
+}

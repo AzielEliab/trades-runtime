@@ -1,4 +1,5 @@
 import { citeBody, healthBody, skillMarkdown, statsBody } from "./catalog.js";
+import { OPS_SAMPLE } from "../../../src/domain/ops-sample.js";
 import type { CountStore } from "./counters.js";
 import { classificationMethodForRequest, readFleetStats } from "./counters.js";
 import { AUTHOR, PRODUCT, PUBLIC_ORIGIN, VERSION } from "./identity.js";
@@ -65,7 +66,7 @@ const TOOLS = [
   {
     name: "trades_runtime_cite",
     description:
-      "Public cite.json for Trades-Runtime. Read-only. Includes local_package: the local runtime's modules (refrigerant log, permits, agreements, warranty claims, truck stock, callback root cause) and platform peers (Jobber, Housecall Pro, Square, QuickBooks Online, FieldEdge, Service Fusion, Successware, Workiz, ServiceTrade, BuildOps, FieldPulse, Kickserv, mHelpDesk, ServiceM8, Simpro, Commusoft, Wintac) with each peer's mode and mappingConfidence. They run only on the operator machine; this Worker holds no tenant data and was not tested against a live tenant.",
+      "Public cite.json for Trades-Runtime. Read-only. Includes local_package: modules (refrigerant log, permits, agreements, warranty claims, truck stock, callback root cause, shop inventory, GPS dispatch, ETA clock, revenue goals) and platform peers (Jobber, HomePro, Housecall Pro, Square, QuickBooks Online, FieldEdge, Service Fusion, Successware, Workiz, ServiceTrade, BuildOps, FieldPulse, Kickserv, mHelpDesk, ServiceM8, Simpro, Commusoft, Wintac, ServiceTitan Field App, Bluon, Fieldpiece App, and HVAC, plumbing, and electrical distributors) with each peer's mode and mappingConfidence. field_tethers includes ServiceTitan. They run only on the operator machine; this Worker holds no tenant data and was not tested against a live tenant.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { ...READ_ONLY_ANNOTATIONS }
   },
@@ -73,6 +74,36 @@ const TOOLS = [
     name: "trades_runtime_skill",
     description:
       "Agent skill markdown for the public giveaway Worker, including what the local package carries: modules, platform peers (file drop or optional read-only pull), and mapping confidence (documented / partial / guessed). Read-only.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_inventory",
+    description: "Sample demo truck and in-house inventory. Read-only. No tenant data is stored on this Worker. Uncounted stays unknown.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_dispatch",
+    description: "Sample demo right-tech GPS routing ranks with score breakdown, miles, drive minutes, and parts readiness. Read-only. Not a live GPS feed.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_eta",
+    description: "Sample demo office ETA clocks: remaining job seconds plus estimated drive, target arrival, on_time, tight, or behind. Read-only.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_revenue",
+    description: "Sample demo revenue goals for daily, weekly, monthly, quarterly, and annual horizons. Read-only. Not a skill score.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_tethers",
+    description: "Sample-labeled tether roster: Jobber, HomePro, ServiceTitan, ServiceTitan Field App, Bluon, Fieldpiece App, existing peers, and distributors. Read-only. Writes off.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { ...READ_ONLY_ANNOTATIONS }
   }
@@ -152,6 +183,13 @@ export async function handleMcp(
     }
     if (name === "trades_runtime_skill") {
       return rpcTool(id, skillMarkdown(), echoed, "text/markdown");
+    }
+    if (name === "trades_runtime_inventory") return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, inventory: OPS_SAMPLE.inventory, tenant_data: false }, echoed);
+    if (name === "trades_runtime_dispatch") return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, dispatch: OPS_SAMPLE.dispatch, tenant_data: false, liveGps: false }, echoed);
+    if (name === "trades_runtime_eta") return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, eta: OPS_SAMPLE.eta, tenant_data: false, liveGps: false }, echoed);
+    if (name === "trades_runtime_revenue") return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, revenue: OPS_SAMPLE.revenue, tenant_data: false }, echoed);
+    if (name === "trades_runtime_tethers") {
+      return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, fieldTethers: OPS_SAMPLE.fieldTethers, distributors: OPS_SAMPLE.distributors, tethers: OPS_SAMPLE.tethers, tenant_data: false }, echoed);
     }
     return rpcError(id, -32601, `Unknown tool: ${name ?? ""}`);
   }

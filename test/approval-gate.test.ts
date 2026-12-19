@@ -18,6 +18,7 @@ import { WRITE_TOOLS } from "../src/approvals/tools.js";
 import { runApprovalCommand } from "../src/cli.js";
 import { startOperatorDesk } from "../src/desk/server.js";
 import { RUNTIME_MANIFEST } from "../src/manifest.js";
+import { PLATFORM_KINDS } from "../src/spine/platforms/catalog.js";
 
 const INSTANCE = "local";
 
@@ -61,23 +62,7 @@ describe("approval-gated writes", () => {
       "servicetitan.writeback",
       "probooks.writeback",
       "tradesapp.writeback",
-      "jobber.writeback",
-      "housecallpro.writeback",
-      "square.writeback",
-      "quickbooks.writeback",
-      "fieldedge.writeback",
-      "servicefusion.writeback",
-      "successware.writeback",
-      "workiz.writeback",
-      "servicetrade.writeback",
-      "buildops.writeback",
-      "fieldpulse.writeback",
-      "kickserv.writeback",
-      "mhelpdesk.writeback",
-      "servicem8.writeback",
-      "simpro.writeback",
-      "commusoft.writeback",
-      "wintac.writeback",
+      ...PLATFORM_KINDS.map((kind) => `${kind}.writeback`),
       "alerts.ack",
       "field_flags.write",
       "field_events.write",

@@ -1,0 +1,38 @@
+{
+  "synthetic": true,
+  "sourceKind": "servicetitan-field-app",
+  "note": "Synthetic ServiceTitan field-app export. Not customer data.",
+  "fieldAppointments": [
+    {
+      "id": "STFA-1",
+      "status": "working",
+      "dispatchStatus": "arrived",
+      "arrivedAt": "2026-10-20T14:05:00Z",
+      "technicianId": "T1",
+      "technicianName": "Synthetic Tech S",
+      "customerName": "Synthetic Client S",
+      "jobId": "J1",
+      "checklists": [
+        {
+          "name": "Startup",
+          "status": "open"
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "STFA-EQ-1",
+      "model": "SAMPLE-24",
+      "serialNumber": "SN-FIELD-1"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "STFA-INV-1",
+      "total": 240,
+      "status": "draft",
+      "jobId": "J1"
+    }
+  ]
+}

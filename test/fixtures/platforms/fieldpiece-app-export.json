@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "sourceKind": "fieldpiece-app",
+  "note": "Synthetic Fieldpiece Job Link session. Not customer data.",
+  "sessions": [
+    {
+      "id": "FPA-1",
+      "jobId": "J-1",
+      "status": "completed",
+      "observedAt": "2026-10-20T15:00:00Z",
+      "technicianName": "Synthetic Tech F",
+      "readings": {
+        "suctionPsi": 118,
+        "liquidPsi": 320,
+        "superheatF": 12,
+        "subcoolingF": 10,
+        "returnWbF": 63,
+        "supplyDbF": 55,
+        "airflowCfm": 1200,
+        "clampAmps": 8.4
+      }
+    }
+  ],
+  "equipment": [
+    {
+      "id": "FPA-EQ-1",
+      "model": "SAMPLE-24",
+      "serialNumber": "FPA-SERIAL-1"
+    }
+  ]
+}

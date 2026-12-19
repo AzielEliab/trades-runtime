@@ -322,3 +322,13 @@ export { ApprovalGate, ApprovalRefused, openApprovalGate, defaultApprovalLogPath
 export { WRITE_TOOLS, findWriteTool, type WriteToolSpec } from "./approvals/tools.js";
 export { runWriteBack, parseWriteBackends, defaultWriteBackendsPath, type WriteBackResult } from "./approvals/backends.js";
 export { handleLocalMcp, localToolsList } from "./approvals/local-mcp.js";
+export { analyzeInventory, availableQty, isUncounted } from "./domain/shop-inventory.js";
+export { buildDispatchBoard, haversineMiles, haversineRoutingProvider, rankCall } from "./domain/gps-dispatch.js";
+export { buildEtaBoard, buildEtaClock, formatCountdown } from "./domain/eta-clock.js";
+export { buildRevenueBoard, REVENUE_HORIZONS } from "./domain/revenue-goals.js";
+export { OPS_SAMPLE, SAMPLE_DEMO_BANNER } from "./domain/ops-sample.js";
+export { allTetherCards, distributorCards, fieldTetherCards } from "./spine/platforms/tether-roster.js";
+export { buildShopInventoryBoard } from "./modules/shop-inventory.js";
+export { buildGpsDispatchBoard } from "./modules/gps-dispatch.js";
+export { buildEtaClockBoard } from "./modules/eta-clock.js";
+export { buildRevenueGoalsBoard } from "./modules/revenue-goals.js";

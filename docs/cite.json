@@ -60,5 +60,532 @@
     "Aziel Eliab"
   ],
   "how_to_cite": "Aziel Eliab, Trades-Runtime 1.0.0 (Local Softwares 1.0), https://trades-runtime.vibelock.workers.dev/cite.json (Person @id https://www.azieleliab.com/#aziel)",
-  "description": "Installable Local Softwares 1.0. Field Softwares 1.0 and Office Softwares 1.0 are ready for a shop to implement on its own machine. Local-first TypeScript runtime for shadow-first field-trades operating intelligence. BYO local ServiceTitan + ProBooks inbound. Pages off. Humans use the giveaway Worker UI on the VibeLock host without downloading first. The counted tarball is optional. The public demo stays pilot_started false and live_backends false. No tenant data on this Worker."
+  "description": "Installable Local Softwares 1.0. Field Softwares 1.0 and Office Softwares 1.0 are ready for a shop to implement on its own machine. Local-first TypeScript runtime for shadow-first field-trades operating intelligence. BYO local ServiceTitan + ProBooks inbound. Pages off. Humans use the giveaway Worker UI on the VibeLock host without downloading first. The counted tarball is optional. The public demo stays pilot_started false and live_backends false. No tenant data on this Worker.",
+  "local_package": {
+    "runs_here": false,
+    "note": "Local package only. These modules and platform peers run on the operator machine against the operator's own exports or optional read-only pulls (token from a local env var). Every admitted row is MEDIUM, UNVERIFIED. Writes go through the local approval gate, off by default. mappingConfidence: documented = field names checked against the vendor's published schema; partial = some published; guessed = confirm with a real export. Not tested against a live tenant.",
+    "modules": [
+      {
+        "slug": "refrigerant-log",
+        "summary": "EPA Section 608 / AIM Act refrigerant log: charged, recovered, reclaimed; leak-rate trigger alerts from the shop's own log."
+      },
+      {
+        "slug": "permits-board",
+        "summary": "Permits and inspections per job and jurisdiction, with shop-entered rules."
+      },
+      {
+        "slug": "agreements-board",
+        "summary": "Maintenance agreements: renewals due, missed tune-ups, not visited; revenue at risk only from prices the shop supplies."
+      },
+      {
+        "slug": "warranty-claims",
+        "summary": "Parts replaced under warranty with no claim, and claim status aging."
+      },
+      {
+        "slug": "truck-stock-tomorrow",
+        "summary": "Counted van stock vs the parts tomorrow's scheduled jobs need; uncounted stays unknown."
+      },
+      {
+        "slug": "callback-root-cause",
+        "summary": "Callbacks linked to the original job only by explicit reference; rollups by tech, part, model, install step."
+      },
+      {
+        "slug": "shop-inventory",
+        "summary": "Truck and in-house warehouse on-hand, reserved, par, distributor, and last counted. Uncounted stays unknown. Transfer recommendations only."
+      },
+      {
+        "slug": "gps-dispatch",
+        "summary": "Right-tech ranking from shop-supplied trade, certification, truck parts, coordinates, and SLA. Not a live GPS feed."
+      },
+      {
+        "slug": "eta-clock",
+        "summary": "Office ETA countdown: current job remaining plus estimated drive, on_time, tight, or behind."
+      },
+      {
+        "slug": "revenue-goals",
+        "summary": "Daily, weekly, monthly, quarterly, and annual revenue targets versus shop-supplied actuals and elapsed pace."
+      }
+    ],
+    "platform_peers": [
+      {
+        "kind": "jobber",
+        "label": "Jobber",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "housecallpro",
+        "label": "Housecall Pro",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "square",
+        "label": "Square",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "quickbooks",
+        "label": "QuickBooks Online",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "fieldedge",
+        "label": "FieldEdge",
+        "mode": "file-drop",
+        "mappingConfidence": "documented"
+      },
+      {
+        "kind": "servicefusion",
+        "label": "Service Fusion",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "successware",
+        "label": "Successware",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "workiz",
+        "label": "Workiz",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "documented"
+      },
+      {
+        "kind": "servicetrade",
+        "label": "ServiceTrade",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "documented"
+      },
+      {
+        "kind": "buildops",
+        "label": "BuildOps",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "fieldpulse",
+        "label": "FieldPulse",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "kickserv",
+        "label": "Kickserv",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "mhelpdesk",
+        "label": "mHelpDesk",
+        "mode": "file-drop",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "servicem8",
+        "label": "ServiceM8",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "simpro",
+        "label": "Simpro",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "commusoft",
+        "label": "Commusoft",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "wintac",
+        "label": "Wintac",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "homepro",
+        "label": "HomePro",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "servicetitan-field-app",
+        "label": "ServiceTitan Field App",
+        "mode": "file-drop",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "bluon",
+        "label": "Bluon",
+        "mode": "file-drop",
+        "mappingConfidence": "partial"
+      },
+      {
+        "kind": "fieldpiece-app",
+        "label": "Fieldpiece App",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "ferguson",
+        "label": "Ferguson",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "johnstone",
+        "label": "Johnstone Supply",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "carrier-enterprise",
+        "label": "Carrier Enterprise",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "trane-supply",
+        "label": "Trane Supply",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "lennoxpros",
+        "label": "LennoxPROs",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "supplyhouse",
+        "label": "SupplyHouse.com",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "winsupply",
+        "label": "Winsupply",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "hajoca",
+        "label": "Hajoca",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "re-michel",
+        "label": "R.E. Michel",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "baker",
+        "label": "Baker Distributing",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "watsco",
+        "label": "Watsco / Gemaire",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "graybar",
+        "label": "Graybar",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "rexel",
+        "label": "Rexel",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "ced",
+        "label": "CED",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "wesco",
+        "label": "WESCO / Anixter",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      },
+      {
+        "kind": "grainger",
+        "label": "Grainger",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed"
+      }
+    ],
+    "field_tethers": [
+      {
+        "kind": "servicetitan",
+        "label": "ServiceTitan",
+        "role": "field-office",
+        "mode": "file-drop",
+        "mappingConfidence": "partial",
+        "folder": "data/inbound/servicetitan",
+        "livePull": false,
+        "writeback": "servicetitan.writeback",
+        "note": "Existing first-class inbound. The partner API is not called from this runtime. File drop of the shop's own export. Writes require operator approval and are off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "jobber",
+        "label": "Jobber",
+        "role": "field-app",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial",
+        "folder": "data/inbound/jobber",
+        "livePull": true,
+        "writeback": "jobber.writeback",
+        "note": "File drop + documented GraphQL query pull (read-only queries). Not tested against a live tenant."
+      },
+      {
+        "kind": "homepro",
+        "label": "HomePro",
+        "role": "field-app",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/homepro",
+        "livePull": false,
+        "writeback": "homepro.writeback",
+        "note": "File drop only. Partner key is not a self-serve pull. Writes require operator approval and are off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "housecallpro",
+        "label": "Housecall Pro",
+        "role": "field-app",
+        "mode": "file-drop+read-pull",
+        "mappingConfidence": "partial",
+        "folder": "data/inbound/housecallpro",
+        "livePull": true,
+        "writeback": "housecallpro.writeback",
+        "note": "File drop + documented REST GET pull. Vendor API requires the MAX plan. Not tested against a live tenant."
+      },
+      {
+        "kind": "servicetitan-field-app",
+        "label": "ServiceTitan Field App",
+        "role": "field-app",
+        "mode": "file-drop",
+        "mappingConfidence": "partial",
+        "folder": "data/inbound/servicetitan-field-app",
+        "livePull": false,
+        "writeback": "servicetitan-field-app.writeback",
+        "note": "File drop only. Distinct from the servicetitan inbound class. Checklists stay on the appointment payload. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "bluon",
+        "label": "Bluon",
+        "role": "field-app",
+        "mode": "file-drop",
+        "mappingConfidence": "partial",
+        "folder": "data/inbound/bluon",
+        "livePull": false,
+        "writeback": "bluon.writeback",
+        "note": "File drop of model/serial lookup, diagnostic notes, parts cross-reference, and order exports. The documented partner API is not called. Not tested against a live tenant."
+      },
+      {
+        "kind": "fieldpiece-app",
+        "label": "Fieldpiece App",
+        "role": "field-app",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/fieldpiece-app",
+        "livePull": false,
+        "writeback": "fieldpiece-app.writeback",
+        "note": "File drop of Job Link / Fieldpiece sessions. Manifold, superheat, subcooling, psychrometer, airflow, and clamp readings stay on the session payload. Not tested against a live tenant."
+      }
+    ],
+    "distributors": [
+      {
+        "kind": "ferguson",
+        "label": "Ferguson",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/ferguson",
+        "livePull": false,
+        "writeback": "ferguson.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "johnstone",
+        "label": "Johnstone Supply",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/johnstone",
+        "livePull": false,
+        "writeback": "johnstone.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "carrier-enterprise",
+        "label": "Carrier Enterprise",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/carrier-enterprise",
+        "livePull": false,
+        "writeback": "carrier-enterprise.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "trane-supply",
+        "label": "Trane Supply",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/trane-supply",
+        "livePull": false,
+        "writeback": "trane-supply.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "lennoxpros",
+        "label": "LennoxPROs",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/lennoxpros",
+        "livePull": false,
+        "writeback": "lennoxpros.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "supplyhouse",
+        "label": "SupplyHouse.com",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/supplyhouse",
+        "livePull": false,
+        "writeback": "supplyhouse.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "winsupply",
+        "label": "Winsupply",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/winsupply",
+        "livePull": false,
+        "writeback": "winsupply.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "hajoca",
+        "label": "Hajoca",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/hajoca",
+        "livePull": false,
+        "writeback": "hajoca.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "re-michel",
+        "label": "R.E. Michel",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/re-michel",
+        "livePull": false,
+        "writeback": "re-michel.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "baker",
+        "label": "Baker Distributing",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/baker",
+        "livePull": false,
+        "writeback": "baker.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "watsco",
+        "label": "Watsco / Gemaire",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/watsco",
+        "livePull": false,
+        "writeback": "watsco.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "graybar",
+        "label": "Graybar",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/graybar",
+        "livePull": false,
+        "writeback": "graybar.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "rexel",
+        "label": "Rexel",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/rexel",
+        "livePull": false,
+        "writeback": "rexel.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "ced",
+        "label": "CED",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/ced",
+        "livePull": false,
+        "writeback": "ced.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "wesco",
+        "label": "WESCO / Anixter",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/wesco",
+        "livePull": false,
+        "writeback": "wesco.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      },
+      {
+        "kind": "grainger",
+        "label": "Grainger",
+        "role": "distributor",
+        "mode": "file-drop",
+        "mappingConfidence": "guessed",
+        "folder": "data/inbound/grainger",
+        "livePull": false,
+        "writeback": "grainger.writeback",
+        "note": "File drop only. Purchase orders are admitted as invoice rows (poNumber, status, total) because the normalized set has no purchase-order type. Availability stays on the catalog row. Writes off by default. Not tested against a live tenant."
+      }
+    ]
+  }
 }

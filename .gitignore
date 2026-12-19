@@ -72,3 +72,7 @@ data/**
 !data/runtime/truck-stock.json.example
 !data/runtime/callbacks.json.example
 !data/runtime/mapping-override.json.example
+!data/runtime/shop-inventory.json.example
+!data/runtime/gps-dispatch.json.example
+!data/runtime/eta-clock.json.example
+!data/runtime/revenue-goals.json.example
