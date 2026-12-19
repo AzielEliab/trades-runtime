@@ -1,0 +1,31 @@
+{
+  "provider": { "roadFactor": 1.3, "mph": 28 },
+  "technicians": [
+    {
+      "id": "tech-hvac",
+      "name": "Shop tech",
+      "trades": ["hvac"],
+      "certs": ["epa-608"],
+      "truckId": "truck-1",
+      "lat": 39.07,
+      "lng": -86.15,
+      "currentJobRemainingSeconds": 600
+    }
+  ],
+  "calls": [
+    {
+      "id": "job-1",
+      "label": "No cool",
+      "trade": "hvac",
+      "status": "scheduled",
+      "priority": "high",
+      "requiredCerts": ["epa-608"],
+      "slaEnd": "2026-12-19T16:30:00.000Z",
+      "lat": 39.05,
+      "lng": -86.15,
+      "parts": [{ "sku": "CAP-455", "quantity": 1 }],
+      "platform": "jobber",
+      "revenue": 480
+    }
+  ]
+}

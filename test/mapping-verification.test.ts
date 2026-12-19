@@ -29,7 +29,29 @@ describe("per-platform mapping confidence", () => {
   it("only schema-checked mappers are documented, and platforms without a published field list stay guessed", () => {
     const by = (level: string) => PLATFORM_KINDS.filter((kind) => PLATFORM_SPECS[kind].mappingConfidence === level);
     expect(by("documented")).toEqual(["fieldedge", "workiz", "servicetrade"]);
-    expect(by("guessed")).toEqual(["successware", "buildops", "wintac"]);
+    expect(by("guessed")).toEqual([
+      "successware",
+      "buildops",
+      "wintac",
+      "homepro",
+      "fieldpiece-app",
+      "ferguson",
+      "johnstone",
+      "carrier-enterprise",
+      "trane-supply",
+      "lennoxpros",
+      "supplyhouse",
+      "winsupply",
+      "hajoca",
+      "re-michel",
+      "baker",
+      "watsco",
+      "graybar",
+      "rexel",
+      "ced",
+      "wesco",
+      "grainger"
+    ]);
     expect(PLATFORM_SPECS.fieldedge.mappingSources.every((url) => url.startsWith("https://docs-dev.fieldedge.com/"))).toBe(true);
     expect(PLATFORM_SPECS.workiz.mappingSources).toContain("https://developer.workiz.com/v2/");
     expect(PLATFORM_SPECS.servicetrade.mappingSources).toContain("https://api.servicetrade.com/openapi/openapi.json");

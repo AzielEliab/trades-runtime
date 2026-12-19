@@ -25,6 +25,44 @@ function counterFields(stats: FleetStats) {
   };
 }
 
+describe("agent phonebook claim", () => {
+  it("serves GET /.well-known/agent-phonebook.json as the public claim file", async () => {
+    const res = await hit(makeEnv(), "/.well-known/agent-phonebook.json");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/application\/json/);
+    const home = await (await hit(makeEnv(), "/")).text();
+    const desk = await (await hit(makeEnv(), "/local-desk")).text();
+    for (const html of [home, desk]) {
+      expect(html).toContain("Sample Demo Data (local-first BYO — no tenant data stored on this Worker)");
+      expect(html).toContain("Overview &amp; Metrics");
+      expect(html).toContain("Dispatch &amp; GPS Routing");
+      expect(html).toContain("Inventory (Trucks &amp; In-House)");
+      expect(html).toContain("Tethers &amp; Distributors");
+      expect(html).toContain("Reset Filters");
+      expect(html).toContain("HomePro");
+      expect(html).toContain("ServiceTitan Field App");
+      expect(html).toContain("Fieldpiece App");
+      expect(html).toContain("Grainger");
+      expect(html).toContain('name="trade"');
+      expect(html).toContain('value="below-par"');
+      expect(html).not.toContain("SYN-");
+    }
+    expect(await res.json()).toEqual({
+      agents: [
+        {
+          name: "io.github.AzielEliab/trades-runtime",
+          description:
+            "Local-first BYO MCP runtime for HVAC, plumbing, electrical, sewer, and cross-trades shop operations. Read-only public demo Worker with no tenant data.",
+          endpoint: "https://trades-runtime.vibelock.workers.dev/mcp",
+          protocol: "mcp",
+          homepage: "https://github.com/AzielEliab/trades-runtime",
+          tags: ["mcp", "hvac", "plumbing", "electrical", "sewer", "trades", "field-service", "local-first"]
+        }
+      ]
+    });
+  });
+});
+
 describe("giveaway Worker routes", () => {
   it("cites the local desk without hosting tenant metrics", async () => {
     const kv = new MemoryKV();

@@ -1,4 +1,5 @@
 import type { PlatformKind } from "./catalog.js";
+import { WAVE3_MAPPING } from "./catalog-wave3.js";
 
 /**
  * How well each platform mapper's field names are backed by a published source
@@ -147,5 +148,6 @@ export const MAPPING_VERIFICATION: Record<PlatformKind, MappingVerification> = {
     mappingSources: ["https://help.servicetitan.com/docs/export-your-wintac-data"],
     mappingNote:
       "No published field list. ServiceTitan's migration guide moves Wintac data as a company backup plus an A/R Detail RTF report, with no column list. The mapper reads common work-order column names, so it needs a real Wintac Excel/CSV export to confirm."
-  }
+  },
+  ...WAVE3_MAPPING
 };

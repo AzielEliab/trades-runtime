@@ -1,0 +1,40 @@
+{
+  "synthetic": true,
+  "sourceKind": "bluon",
+  "note": "Synthetic Bluon lookup export. Not customer data.",
+  "models": [
+    {
+      "id": "BLU-M-1",
+      "model": "SAMPLE-24",
+      "serialNumber": "BLU-SERIAL-1",
+      "brand": "Sample",
+      "updated_at": "2026-10-18"
+    }
+  ],
+  "parts": [
+    {
+      "id": "BLU-P-1",
+      "number": "CAP-455",
+      "description": "Capacitor",
+      "brand": "Sample",
+      "updated_at": "2026-10-18"
+    }
+  ],
+  "notes": [
+    {
+      "id": "BLU-N-1",
+      "status": "open",
+      "technicianName": "Synthetic Tech B",
+      "model": "SAMPLE-24"
+    }
+  ],
+  "orders": [
+    {
+      "id": "BLU-O-1",
+      "poNumber": "PO-BLU-1",
+      "status": "open",
+      "total": 36.8,
+      "orderedAt": "2026-10-18"
+    }
+  ]
+}

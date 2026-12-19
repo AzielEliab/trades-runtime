@@ -1,5 +1,6 @@
 import type { PlatformEntity, PlatformKind } from "./catalog.js";
 import { WAVE2_MAPPINGS } from "./mappings-wave2.js";
+import { WAVE3_MAPPINGS } from "./mappings-wave3.js";
 import { isRecord, mapCollections, mapCsvRows, type CollectionMap, type CsvColumnOverrides, type CsvField, type PlatformRecord } from "./map.js";
 
 /**
@@ -239,7 +240,8 @@ export const PLATFORM_MAPPINGS: Record<PlatformKind, CollectionMap[]> = {
   quickbooks: QUICKBOOKS,
   fieldedge: FIELDEDGE,
   servicefusion: SERVICEFUSION,
-  ...WAVE2_MAPPINGS
+  ...WAVE2_MAPPINGS,
+  ...WAVE3_MAPPINGS
 };
 
 /**

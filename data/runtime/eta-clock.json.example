@@ -1,0 +1,12 @@
+{
+  "clocks": [
+    {
+      "technicianId": "tech-hvac",
+      "technicianName": "Shop tech",
+      "nextCallId": "job-1",
+      "currentJobRemainingSeconds": 600,
+      "estimatedDriveSeconds": 420,
+      "slaEnd": "2026-12-19T16:30:00.000Z"
+    }
+  ]
+}

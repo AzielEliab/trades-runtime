@@ -32,6 +32,8 @@ import {
   VERSION,
   ECOSYSTEM_DOORS
 } from "./identity.js";
+import { OPS_CSS, renderOpsApp } from "./ops-ui.js";
+import { PWA_HEAD } from "./pwa.js";
 
 const GIVEAWAY_CSS = `
     :root {
@@ -220,6 +222,7 @@ export function renderLanding(views: number, downloads: number): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121410">
+  ${PWA_HEAD}
   <meta name="author" content="${escapeHtml(AUTHOR)}">
   <title>${escapeHtml(PAGE_TITLE)}</title>
   <meta name="description" content="${escapeHtml(PAGE_DESCRIPTION)}">
@@ -235,7 +238,7 @@ export function renderLanding(views: number, downloads: number): string {
   <meta name="twitter:title" content="${escapeHtml(OG_TITLE)}">
   <meta name="twitter:description" content="${escapeHtml(OG_DESCRIPTION)}">
   <script type="application/ld+json">${jsonLd}</script>
-  <style>${GIVEAWAY_CSS}</style>
+  <style>${GIVEAWAY_CSS}${OPS_CSS}</style>
 </head>
 <body>
   <main class="wrap">
@@ -305,6 +308,7 @@ npx tsx src/cli.ts health</pre>
         <p>The agent skill is readable here: <a href="/v1/skill">/v1/skill</a>. It describes the local-first runtime, the counted pack, and the local desk command. It does not run company jobs on this Worker.</p>
       </div>
 
+      ${renderOpsApp()}
       <div class="panel" id="cite">
         <h2>Cite / docs</h2>
         <p>
@@ -377,11 +381,12 @@ export function renderLocalDesk(): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121410">
+  ${PWA_HEAD}
   <title>Local operator desk · Trades-Runtime</title>
   <meta name="description" content="Install notes for the local Trades-Runtime operator desk. Author: Aziel Eliab. This Worker does not host tenant metrics.">
   <meta name="author" content="${escapeHtml(AUTHOR)}">
   <link rel="canonical" href="${escapeHtml(PUBLIC_ORIGIN)}/local-desk">
-  <style>${GIVEAWAY_CSS}</style>
+  <style>${GIVEAWAY_CSS}${OPS_CSS}</style>
 </head>
 <body>
   <main class="wrap">
@@ -400,6 +405,7 @@ npx tsx src/cli.ts desk</pre>
     <p class="notice">On that machine the desk can switch a light or dark theme and open a printable snapshot. Both stay local. The lane view counts slots or a known trade token. It does not draw a map. Call filters, <code>/api/calls/week.json</code>, and <code>/api/huddle</code> also stay on that machine. This page still does not load company jobs.</p>
     <p>Option C prep on that machine is <code>npm run pilot:prep</code>. The receipt keeps <code>pilot_started false</code>. It does not start a company pilot. After prep is green, that shop runs <code>npm run pilot:start -- --branch &lt;branchId&gt;</code> on its own machine. This Worker does not run that prep and does not hold the shop's exports or credentials.</p>
     <p class="notice">Writes require operator approval and are off by default. They run only on the shop machine, and only with that shop's local backends. The public demo keeps live_backends false. Option D is not started.</p>
+    ${renderOpsApp()}
     <p><a class="btn" href="/#workspace">Use on Worker</a></p>
   </main>
   ${sisterFooter()}
@@ -419,7 +425,7 @@ export function renderDoors(): string {
   <meta name="author" content="${escapeHtml(AUTHOR)}">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="${escapeHtml(PUBLIC_ORIGIN)}/doors">
-  <style>${GIVEAWAY_CSS}</style>
+  <style>${GIVEAWAY_CSS}${OPS_CSS}</style>
 </head>
 <body>
   <main class="wrap">
@@ -455,7 +461,7 @@ export function renderConnect(): string {
   <meta name="author" content="${escapeHtml(AUTHOR)}">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="${escapeHtml(CONNECT_URL)}">
-  <style>${GIVEAWAY_CSS}</style>
+  <style>${GIVEAWAY_CSS}${OPS_CSS}</style>
 </head>
 <body>
   <main class="wrap">

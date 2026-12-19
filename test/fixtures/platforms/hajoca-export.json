@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "sourceKind": "hajoca",
+  "note": "Synthetic hajoca catalog and PO export. Not customer data.",
+  "catalog": [
+    {
+      "sku": "HAJ-CAP-1",
+      "description": "Capacitor 45/5",
+      "price": 18.4,
+      "available": 12,
+      "updatedAt": "2026-10-18"
+    }
+  ],
+  "purchaseOrders": [
+    {
+      "poNumber": "PO-HAJ-100",
+      "status": "open",
+      "total": 184,
+      "orderedAt": "2026-10-18"
+    }
+  ]
+}

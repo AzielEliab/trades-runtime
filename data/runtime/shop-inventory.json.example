@@ -1,0 +1,21 @@
+{
+  "lines": [
+    {
+      "locationType": "warehouse",
+      "locationId": "WH-1",
+      "bin": "A-12",
+      "sku": "CAP-455",
+      "partName": "Capacitor 45/5",
+      "trade": "hvac",
+      "preferredDistributor": "johnstone",
+      "onHand": 14,
+      "reserved": 2,
+      "minPar": 6,
+      "unitCost": 18.4,
+      "lastCountedAt": "2026-12-18T18:00:00.000Z"
+    }
+  ],
+  "jobNeeds": [
+    { "jobId": "job-1", "truckId": "truck-1", "sku": "CAP-455", "quantity": 1 }
+  ]
+}

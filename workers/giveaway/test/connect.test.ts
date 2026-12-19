@@ -24,7 +24,12 @@ const TOOLS = [
   "trades_runtime_health",
   "trades_runtime_stats",
   "trades_runtime_cite",
-  "trades_runtime_skill"
+  "trades_runtime_skill",
+  "trades_runtime_inventory",
+  "trades_runtime_dispatch",
+  "trades_runtime_eta",
+  "trades_runtime_revenue",
+  "trades_runtime_tethers"
 ] as const;
 
 function hit(env: ReturnType<typeof makeEnv>, path: string, init?: RequestInit): Promise<Response> {

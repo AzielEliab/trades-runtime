@@ -280,6 +280,7 @@ function vendorToken(doc: Record<string, unknown>): string {
     return "quickbooks-desktop";
   }
   if (raw.includes("jobber")) return "jobber";
+  if (raw.includes("servicetitan-field-app") || raw.includes("servicetitan field app")) return "servicetitan-field-app";
   if (raw.includes("servicetitan") || raw.includes("service-titan") || raw.includes("service titan")) {
     return "servicetitan";
   }

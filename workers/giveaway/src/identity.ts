@@ -254,6 +254,7 @@ export const SITEMAP_ENTRIES = [
   { path: "/install/vscode.json", changefreq: "weekly", priority: "0.7" },
   { path: "/install/claude-desktop.json", changefreq: "weekly", priority: "0.7" },
   { path: "/.well-known/mcp.json", changefreq: "daily", priority: "0.85" },
+  { path: "/.well-known/agent-phonebook.json", changefreq: "weekly", priority: "0.7" },
   { path: "/.well-known/mcp/server-card.json", changefreq: "weekly", priority: "0.8" },
   { path: "/.well-known/oauth-protected-resource", changefreq: "weekly", priority: "0.6" },
   { path: "/person.jsonld", changefreq: "weekly", priority: "0.8" },

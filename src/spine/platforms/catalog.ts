@@ -14,6 +14,7 @@
  */
 
 import { WAVE2_SPECS } from "./catalog-wave2.js";
+import { WAVE3_KINDS, WAVE3_SPECS } from "./catalog-wave3.js";
 import { MAPPING_VERIFICATION, type MappingConfidence } from "./mapping-verification.js";
 
 export type { MappingConfidence };
@@ -36,7 +37,8 @@ export const PLATFORM_KINDS = [
   "servicem8",
   "simpro",
   "commusoft",
-  "wintac"
+  "wintac",
+  ...WAVE3_KINDS
 ] as const;
 export type PlatformKind = (typeof PLATFORM_KINDS)[number];
 
@@ -206,7 +208,8 @@ const BASE_SPECS: Readonly<Record<PlatformKind, BaseSpec>> = {
     writebackPermission: "servicefusion.writeback",
     honesty: `File drop + documented REST GET pull. Vendor API requires the Pro plan. ${NOT_LIVE}`
   },
-  ...WAVE2_SPECS
+  ...WAVE2_SPECS,
+  ...WAVE3_SPECS
 };
 
 export const PLATFORM_SPECS: Readonly<Record<PlatformKind, PlatformSpec>> = Object.fromEntries(

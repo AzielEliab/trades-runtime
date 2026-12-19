@@ -6,6 +6,7 @@ import type { OperatorSnapshot } from "./snapshot.js";
 import { deskViewClientScript } from "./view-prefs.js";
 import { deskHintClientScript } from "./hint-prefs.js";
 import { aztradesActionScript, renderAztrades, renderDriveLongAlerts, renderPropertyCard } from "./aztrades-render.js";
+import { PLATFORM_KINDS } from "../spine/platforms/catalog.js";
 
 function esc(value: string): string {
   return value
@@ -1600,7 +1601,7 @@ export function renderDeskPage(snapshot: OperatorSnapshot, extras: { deskToken?:
     <footer>
       Human surface. Agent MCP on this machine (POST /mcp) can request writes; writes require operator approval; default off. The public Worker MCP stays read-only.
       Drop folders: <code>data/inbound/servicetitan</code>, <code>data/inbound/probooks</code>, <code>data/inbound/trades-app</code>,
-      plus platform peers <code>data/inbound/jobber</code>, <code>housecallpro</code>, <code>square</code>, <code>quickbooks</code>, <code>fieldedge</code>, <code>servicefusion</code>, <code>successware</code>, <code>workiz</code>, <code>servicetrade</code>, <code>buildops</code>, <code>fieldpulse</code>, <code>kickserv</code>, <code>mhelpdesk</code>, <code>servicem8</code>, <code>simpro</code>, <code>commusoft</code>, <code>wintac</code> (file drop; optional read-only <code>npm run pull -- &lt;platform&gt;</code> where the vendor documents a public API; not tested against a live tenant).
+      plus platform peers ${PLATFORM_KINDS.map((kind) => `<code>${esc(kind)}</code>`).join(", ")} under <code>data/inbound/&lt;kind&gt;/</code> (file drop; optional read-only <code>npm run pull -- &lt;platform&gt;</code> where the vendor documents a public API; not tested against a live tenant). HomePro sits beside Housecall Pro. ServiceTitan Field App, Bluon, and Fieldpiece App are file drop. Distributor folders cover catalog, price, availability, and purchase-order exports.
       Optional miles file: <code>data/runtime/&lt;instanceId&gt;/drive-miles.json</code> or <code>data/inbound/drive-miles.json</code>. Copy <code>data/runtime/drive-miles.json.example</code>. No GPS vendor.
       Optional positions file: <code>data/runtime/&lt;instanceId&gt;/positions.json</code> or <code>data/inbound/positions.json</code>. Copy <code>data/runtime/positions.json.example</code>. Local or demo pins only. Not a live GPS vendor.
       Optional time cards: <code>data/runtime/&lt;instanceId&gt;/time-cards.json</code> or <code>data/inbound/time-cards.json</code>. Copy <code>data/runtime/time-cards.json.example</code>. The desk writes <code>time-tracking.json</code> and <code>time-tracking.jsonl</code> on this machine.
