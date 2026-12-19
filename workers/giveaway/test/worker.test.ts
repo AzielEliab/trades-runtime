@@ -240,14 +240,14 @@ describe("giveaway Worker routes", () => {
     expect((cite as { glama_public_latest?: string }).glama_public_latest).toBe("1.0.0-local");
     expect((cite as { deployed_worker_version?: string }).deployed_worker_version).toBe("1.0.0");
     expect((cite as { observed_live_worker_version?: string }).observed_live_worker_version).toBe("1.0.0");
-    expect((cite as { observed_live_worker_checked?: string }).observed_live_worker_checked).toBe("2026-11-13");
+    expect((cite as { observed_live_worker_checked?: string }).observed_live_worker_checked).toBe("2026-12-18");
     expect((cite as { product_label?: string }).product_label).toBe("Local Softwares 1.0");
     expect((cite as { pilot_started?: boolean }).pilot_started).toBe(false);
     expect((cite as { field_softwares_1_0?: string }).field_softwares_1_0).toBe("ready");
     expect((cite as { office_softwares_1_0?: string }).office_softwares_1_0).toBe("ready");
     expect((cite as { implementation?: string }).implementation).toBe("shop-self-serve");
     expect((cite as { central_operator_pilot?: boolean }).central_operator_pilot).toBe(false);
-    expect((cite as { tenant_data?: unknown }).tenant_data).toBeUndefined();
+    expect((cite as { tenant_data?: boolean }).tenant_data).toBe(false);
     expect((cite as { glama_listing_stale?: boolean }).glama_listing_stale).toBe(true);
     expect((cite as { glama_note?: string }).glama_note).toContain(
       "Official MCP Registry (io.github.AzielEliab/trades-runtime) is live at 1.0.0"
@@ -461,7 +461,7 @@ describe("giveaway Worker routes", () => {
 
     const llms = await (await hit(env, "/llms.txt")).text();
     expect(llms).toContain("Worker source pin is 1.0.0");
-    expect(llms).toContain("Already-running Worker checked 2026-11-13 is 1.0.0");
+    expect(llms).toContain("Already-running Worker checked 2026-12-18 is 1.0.0");
     expect(llms).toContain("without downloading first");
     expect(llms).toContain("Catch-up pending");
     expect(llms).toContain("Latest/releaseVersion 1.0.0-local");
@@ -474,7 +474,7 @@ describe("giveaway Worker routes", () => {
     expect(llms).not.toContain("pre-0.4.4");
     expect(llms).not.toMatch(/does not claim the public Worker is already/);
     expect(ai).toContain("Worker source pin is 1.0.0");
-    expect(ai).toContain("Already-running Worker checked 2026-11-13 is 1.0.0");
+    expect(ai).toContain("Already-running Worker checked 2026-12-18 is 1.0.0");
     expect(ai).toContain("without downloading first");
     expect(ai).not.toMatch(/does not claim the public Worker is already/);
     expect(llms).toContain("/ai.txt");

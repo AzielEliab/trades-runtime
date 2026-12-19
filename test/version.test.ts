@@ -221,7 +221,7 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
     expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/GLAMA_PUBLIC_LATEST = "1\.0\.0-local";/);
     expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/DEPLOYED_WORKER_VERSION = "1\.0\.0";/);
     expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/OBSERVED_LIVE_WORKER_VERSION = "1\.0\.0"/);
-    expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/OBSERVED_LIVE_WORKER_CHECKED = "2026-11-13"/);
+    expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/OBSERVED_LIVE_WORKER_CHECKED = "2026-12-18"/);
     expect(readFileSync("workers/giveaway/src/identity.ts", "utf8")).toMatch(/GLAMA_LISTING_STALE = true/);
     expect(readFileSync("README.md", "utf8")).toMatch(/Public giveaway Worker/);
     expect(readFileSync("README.md", "utf8")).toMatch(/glama\.ai\/mcp\/servers\/AzielEliab\/trades-runtime/);

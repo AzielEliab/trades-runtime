@@ -62,13 +62,14 @@ export function etaStatus(targetMs: number, slaEnd: string | null): EtaStatus {
   const sla = Date.parse(slaEnd);
   if (!Number.isFinite(sla)) return "on_time";
   if (targetMs > sla) return "behind";
-  if (sla - targetMs <= TIGHT_SECONDS) return "tight";
+  // sla and targetMs are epoch milliseconds. TIGHT_SECONDS is 15 minutes.
+  if (sla - targetMs <= TIGHT_SECONDS * 1000) return "tight";
   return "on_time";
 }
 
 export function buildEtaClock(input: EtaInput, asOfIso: string): EtaClock {
-  const remaining = Math.max(0, Math.round(input.currentJobRemainingSeconds));
-  const drive = Math.max(0, Math.round(input.estimatedDriveSeconds));
+  const remaining = Number.isFinite(input.currentJobRemainingSeconds) ? Math.max(0, Math.round(input.currentJobRemainingSeconds)) : 0;
+  const drive = Number.isFinite(input.estimatedDriveSeconds) ? Math.max(0, Math.round(input.estimatedDriveSeconds)) : 0;
   const totalSeconds = remaining + drive;
   const asOf = Date.parse(asOfIso);
   const targetMs = Number.isFinite(asOf) ? asOf + totalSeconds * 1000 : NaN;

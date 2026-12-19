@@ -203,6 +203,44 @@ function ecosystemItems(): string {
   }).join("");
 }
 
+/** Homepage counter refresh. Served at /home.js so the page CSP can omit script unsafe-inline. */
+export const HOME_STATS_JS = `fetch("/v1/stats").then((r) => r.json()).then((s) => {
+  if (typeof s.views === "number") document.getElementById("views").textContent = String(s.views);
+  if (typeof s.downloads === "number") document.getElementById("downloads").textContent = String(s.downloads);
+}).catch(() => {});
+`;
+
+/** Connect-page copy buttons. Served at /connect.js. */
+export const CONNECT_COPY_JS = `document.querySelectorAll("[data-copy]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const value = btn.getAttribute("data-copy") || "";
+    const previous = btn.textContent;
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      }
+    } catch (err) {
+      copied = false;
+    }
+    if (!copied) {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      copied = document.execCommand("copy");
+      area.remove();
+    }
+    btn.textContent = copied ? "Copied" : "Copy failed";
+    setTimeout(() => { btn.textContent = previous; }, 1600);
+  });
+});
+`;
+
 function sisterFooter(): string {
   return `<footer class="wrap">
     <p>© ${new Date().getUTCFullYear()} ${escapeHtml(AUTHOR)} · ${escapeHtml(PRODUCT_TITLE)} ${escapeHtml(VERSION)} · ${escapeHtml(LICENSE)} · identity ${escapeHtml(AUTHOR)} only</p>
@@ -298,7 +336,7 @@ npx tsx src/cli.ts health</pre>
 
       <div class="panel" id="mcp">
         <h2>Connect MCP</h2>
-        <p>Thin read-only surface for agents: <a href="/openapi.json">/openapi.json</a> and <a href="/mcp"><code>POST /mcp</code></a> (health, stats, cite, skill). Public, no OAuth. Discover at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
+        <p>Thin read-only surface for agents: <a href="/openapi.json">/openapi.json</a> and <a href="/mcp"><code>POST /mcp</code></a> (health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers). Public, no OAuth. Discover at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
         <p><a class="btn" href="/connect">Connect ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio</a></p>
         <ul>${clients}</ul>
       </div>
@@ -364,12 +402,7 @@ npm run demo</pre>
     <p class="notice">Install notes only: <a href="/local-desk">/local-desk</a>. Option C pilot is not started. Option D is not started.</p>
   </main>
   ${sisterFooter()}
-  <script>
-    fetch("/v1/stats").then((r) => r.json()).then((s) => {
-      if (typeof s.views === "number") document.getElementById("views").textContent = String(s.views);
-      if (typeof s.downloads === "number") document.getElementById("downloads").textContent = String(s.downloads);
-    }).catch(() => {});
-  </script>
+  <script src="/home.js" defer></script>
 </body>
 </html>`;
 }
@@ -469,7 +502,7 @@ export function renderConnect(): string {
     ${humanNav("connect")}
     <h1>Connect a client</h1>
     <p class="lede">Public MCP for ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio. Paste the URL. No authentication.</p>
-    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Four tools, all read-only: health, stats, cite, skill. This page ships in the Worker source and is not a deploy.</p>
+    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Nine tools, all read-only: health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers. This page ships in the Worker source and is not a deploy.</p>
 
     <div class="panel" id="mcp-url">
       <h2>MCP URL</h2>
@@ -548,36 +581,7 @@ export function renderConnect(): string {
     </div>
   </main>
   ${sisterFooter()}
-  <script>
-    document.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const value = btn.getAttribute("data-copy") || "";
-        const previous = btn.textContent;
-        let copied = false;
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(value);
-            copied = true;
-          }
-        } catch (err) {
-          copied = false;
-        }
-        if (!copied) {
-          const area = document.createElement("textarea");
-          area.value = value;
-          area.setAttribute("readonly", "");
-          area.style.position = "fixed";
-          area.style.left = "-9999px";
-          document.body.appendChild(area);
-          area.select();
-          copied = document.execCommand("copy");
-          area.remove();
-        }
-        btn.textContent = copied ? "Copied" : "Copy failed";
-        setTimeout(() => { btn.textContent = previous; }, 1600);
-      });
-    });
-  </script>
+  <script src="/connect.js" defer></script>
 </body>
 </html>`;
 }

@@ -84,7 +84,7 @@ function slices(entries: RevenueEntry[], actual: number, keyOf: (entry: RevenueE
   for (const entry of entries) {
     const key = keyOf(entry);
     const current = totals.get(key) ?? { label: labelOf(entry), actual: 0 };
-    current.actual = round(current.actual + entry.amount, 2);
+    current.actual = round(current.actual + finiteAmount(entry.amount), 2);
     totals.set(key, current);
   }
   return [...totals.entries()]
@@ -97,16 +97,21 @@ function slices(entries: RevenueEntry[], actual: number, keyOf: (entry: RevenueE
     .sort((a, b) => b.actual - a.actual || a.label.localeCompare(b.label));
 }
 
+function finiteAmount(amount: number): number {
+  return Number.isFinite(amount) ? amount : 0;
+}
+
 export function progressHorizon(horizon: RevenueHorizon, target: number, entries: readonly RevenueEntry[], nowIso: string): HorizonProgress {
-  const nowMs = Date.parse(nowIso);
-  const bounds = periodBounds(horizon, Number.isFinite(nowMs) ? nowMs : 0);
-  const elapsedFraction = round(Math.min(1, Math.max(0, (nowMs - bounds.start) / (bounds.end - bounds.start))), 4);
+  const parsedNow = Date.parse(nowIso);
+  const safeNowMs = Number.isFinite(parsedNow) ? parsedNow : 0;
+  const bounds = periodBounds(horizon, safeNowMs);
+  const elapsedFraction = round(Math.min(1, Math.max(0, (safeNowMs - bounds.start) / (bounds.end - bounds.start))), 4);
   const inPeriod = entries.filter((entry) => {
     const at = Date.parse(entry.at);
     return Number.isFinite(at) && at >= bounds.start && at < bounds.end;
   });
-  const actual = round(inPeriod.reduce((sum, entry) => sum + entry.amount, 0), 2);
-  const safeTarget = Number.isFinite(target) ? round(target, 2) : 0;
+  const actual = round(inPeriod.reduce((sum, entry) => sum + finiteAmount(entry.amount), 0), 2);
+  const safeTarget = Number.isFinite(target) ? round(Math.max(0, target), 2) : 0;
   const expectedPace = round(safeTarget * elapsedFraction, 2);
   const status: PaceStatus = safeTarget <= 0 ? "no_target" : actual + 0.001 >= expectedPace ? "on_track" : "behind";
   return {

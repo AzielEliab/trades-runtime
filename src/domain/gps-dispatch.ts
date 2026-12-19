@@ -113,10 +113,22 @@ export function haversineMiles(from: GeoPoint, to: GeoPoint): number {
   return 3958.7613 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+function finitePositive(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** Shop-supplied coordinates that can be scored. Out of range or non-finite values are missing. */
+export function usableGeo(lat: number | null, lng: number | null): GeoPoint | null {
+  if (lat === null || lng === null) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
 /** Great-circle miles times a road factor, divided by a shop speed. Not live traffic. */
 export function haversineRoutingProvider(options?: { roadFactor?: number; mph?: number }): RoutingProvider {
-  const roadFactor = options?.roadFactor && options.roadFactor > 0 ? options.roadFactor : 1.3;
-  const mph = options?.mph && options.mph > 0 ? options.mph : 28;
+  const roadFactor = finitePositive(options?.roadFactor, 1.3);
+  const mph = finitePositive(options?.mph, 28);
   const id = `haversine-road-${roadFactor}-mph-${mph}`;
   return {
     id,
@@ -187,18 +199,25 @@ export function rankCall(
     let driveMinutes: number | null = null;
     let distance = 0;
     const distanceReasons: string[] = [];
-    if (call.lat === null || call.lng === null || tech.lat === null || tech.lng === null) {
+    const from = usableGeo(tech.lat, tech.lng);
+    const to = usableGeo(call.lat, call.lng);
+    if (!from || !to) {
       distanceReasons.push("No shop-supplied GPS coordinates, so drive time is not scored. This is not live tracking.");
     } else {
-      const estimate = provider.estimate({ lat: tech.lat, lng: tech.lng }, { lat: call.lat, lng: call.lng });
-      miles = estimate.miles;
-      driveMinutes = estimate.driveMinutes;
-      distance = round(Math.max(0, 20 * (1 - Math.min(estimate.driveMinutes, 60) / 60)), 1);
-      distanceReasons.push(`${estimate.miles} miles, about ${estimate.driveMinutes} drive minutes (${estimate.providerId}). Shop-supplied coordinates, not a live GPS feed.`);
+      const estimate = provider.estimate(from, to);
+      if (!Number.isFinite(estimate.miles) || !Number.isFinite(estimate.driveMinutes)) {
+        distanceReasons.push("No shop-supplied GPS coordinates, so drive time is not scored. This is not live tracking.");
+      } else {
+        miles = estimate.miles;
+        driveMinutes = estimate.driveMinutes;
+        distance = round(Math.max(0, 20 * (1 - Math.min(estimate.driveMinutes, 60) / 60)), 1);
+        distanceReasons.push(`${estimate.miles} miles, about ${estimate.driveMinutes} drive minutes (${estimate.providerId}). Shop-supplied coordinates, not a live GPS feed.`);
+      }
     }
     let sla = 6;
     let etaStatus: EtaStatus | null = null;
-    const slaReasons: string[] = [`Current job remaining ${Math.round(Math.max(0, tech.currentJobRemainingSeconds) / 60)} min.`];
+    const remainingSeconds = Number.isFinite(tech.currentJobRemainingSeconds) ? Math.max(0, tech.currentJobRemainingSeconds) : 0;
+    const slaReasons: string[] = [`Current job remaining ${Math.round(remainingSeconds / 60)} min.`];
     if (driveMinutes === null) {
       slaReasons.push("Drive time is unknown, so the SLA score does not claim the tech is on time.");
     } else {
@@ -207,15 +226,15 @@ export function rankCall(
           technicianId: tech.id,
           technicianName: tech.name,
           nextCallId: call.id,
-          currentJobRemainingSeconds: tech.currentJobRemainingSeconds,
+          currentJobRemainingSeconds: remainingSeconds,
           estimatedDriveSeconds: Math.round(driveMinutes * 60),
           slaEnd: call.slaEnd
         },
         nowIso
       );
       etaStatus = clock.status;
-      sla = !call.slaEnd ? (tech.currentJobRemainingSeconds <= 0 ? 12 : 8) : clock.status === "on_time" ? 15 : clock.status === "tight" ? 8 : 2;
-      slaReasons.push(call.slaEnd ? `Estimated arrival is ${clock.countdown} from the sample clock (${clock.status}).` : "No SLA window on this call.");
+      sla = !call.slaEnd ? (remainingSeconds <= 0 ? 12 : 8) : clock.status === "on_time" ? 15 : clock.status === "tight" ? 8 : 2;
+      slaReasons.push(call.slaEnd ? `Estimated arrival is ${clock.countdown} from the reference clock (${clock.status}).` : "No SLA window on this call.");
     }
     const breakdown: ScoreBreakdown = {
       tradeCert: trade.points,

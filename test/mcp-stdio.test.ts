@@ -9,6 +9,7 @@ import {
   mcpRequestHeaders,
   serializeMessage
 } from "../cli/mcp-stdio.mjs";
+import { PUBLIC_TOOL_NAMES } from "../workers/giveaway/src/mcp.js";
 
 describe("stdio MCP bridge", () => {
   it("parses newline-delimited JSON-RPC and Content-Length frames", () => {
@@ -112,12 +113,18 @@ describe("stdio MCP bridge", () => {
     // Local Softwares pin style is x.y.z or x.y.z-suffix (for example 1.0.0).
     expect(init?.result?.serverInfo?.version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
     const names = (tools?.result?.tools ?? []).map((tool) => tool.name).sort();
-    expect(names).toEqual([
+    expect([...PUBLIC_TOOL_NAMES].sort()).toEqual([
       "trades_runtime_cite",
+      "trades_runtime_dispatch",
+      "trades_runtime_eta",
       "trades_runtime_health",
+      "trades_runtime_inventory",
+      "trades_runtime_revenue",
       "trades_runtime_skill",
-      "trades_runtime_stats"
+      "trades_runtime_stats",
+      "trades_runtime_tethers"
     ]);
+    expect(names).toEqual([...PUBLIC_TOOL_NAMES].sort());
     expect(Buffer.concat(stderr).toString("utf8")).toMatch(/trades-runtime-mcp bridge/);
   });
 });

@@ -60,7 +60,9 @@ Env:
   TRADES_RUNTIME_MCP_TIMEOUT_MS      upstream timeout (default 30000)
 
 Read-only tools on the Worker: trades_runtime_health, trades_runtime_stats,
-trades_runtime_cite, trades_runtime_skill. Not a hosted company OS.
+trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory,
+trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue,
+trades_runtime_tethers. Not a hosted company OS.
 
 Local runtime (operator machine): start the desk (npm run desk) and bridge to
 it with TRADES_RUNTIME_URL=http://127.0.0.1:4174. Write tools there return a

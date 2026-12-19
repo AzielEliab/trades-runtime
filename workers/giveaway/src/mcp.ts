@@ -23,7 +23,7 @@ export const LATEST_PROTOCOL_VERSION: ProtocolVersion = PROTOCOL_VERSIONS[0];
 export const DEFAULT_PROTOCOL_VERSION: ProtocolVersion = "2024-11-05";
 
 const INSTRUCTIONS =
-  "Public read-only Trades-Runtime giveaway. Tools return health, stats, cite, and skill. No authentication. This Worker holds no tenant data and does not write.";
+  "Public read-only Trades-Runtime giveaway. Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers. Sample ops JSON: /api/ops/sample.json, /api/ops/inventory.json, /api/ops/dispatch.json, /api/ops/eta.json, /api/ops/revenue.json, /api/ops/tethers.json. Agent phonebook: /.well-known/agent-phonebook.json. No authentication. This Worker holds no tenant data and does not write. tenant_data false.";
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
@@ -108,6 +108,8 @@ const TOOLS = [
     annotations: { ...READ_ONLY_ANNOTATIONS }
   }
 ];
+
+export const PUBLIC_TOOL_NAMES: readonly string[] = TOOLS.map((tool) => tool.name);
 
 export async function handleMcp(
   request: Request,

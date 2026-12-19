@@ -2,11 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatCountdown, buildEtaClock } from "../src/domain/eta-clock.js";
-import { buildDispatchBoard, haversineMiles, haversineRoutingProvider } from "../src/domain/gps-dispatch.js";
+import { formatCountdown, buildEtaClock, etaStatus } from "../src/domain/eta-clock.js";
+import { buildDispatchBoard, haversineMiles, haversineRoutingProvider, type DispatchCall, type DispatchTech } from "../src/domain/gps-dispatch.js";
 import { OPS_SAMPLE, SAMPLE_DEMO_BANNER } from "../src/domain/ops-sample.js";
-import { buildRevenueBoard } from "../src/domain/revenue-goals.js";
-import { analyzeInventory, type InventoryLine } from "../src/domain/shop-inventory.js";
+import { buildRevenueBoard, progressHorizon } from "../src/domain/revenue-goals.js";
+import { analyzeInventory, worstReadiness, type InventoryLine, type PartsReadiness } from "../src/domain/shop-inventory.js";
+import { renderShopInventoryPanel } from "../src/desk/modules-render.js";
+import type { ShopInventoryBoard } from "../src/modules/shop-inventory.js";
 import { buildEtaClockBoard } from "../src/modules/eta-clock.js";
 import { buildGpsDispatchBoard } from "../src/modules/gps-dispatch.js";
 import { buildRevenueGoalsBoard } from "../src/modules/revenue-goals.js";
@@ -122,6 +124,234 @@ describe("revenue goals", () => {
     expect(daily.byTechnician[0]?.label).toBe("Demo Tech HVAC");
     expect(board.notASkillScore).toBe(true);
     for (const horizon of board.horizons) expect(horizon.actual).toBeGreaterThan(0);
+  });
+});
+
+describe("audit regressions", () => {
+  const counted = "2026-12-18T18:00:00.000Z";
+
+  function line(over: Partial<InventoryLine> & Pick<InventoryLine, "locationType" | "locationId" | "sku">): InventoryLine {
+    return {
+      bin: null,
+      truckName: over.locationType === "truck" ? over.locationId : null,
+      partName: "Valve",
+      trade: "plumbing",
+      preferredDistributor: null,
+      onHand: 0,
+      reserved: 0,
+      minPar: 0,
+      unitCost: 1,
+      lastCountedAt: counted,
+      ...over
+    };
+  }
+
+  function call(over: Partial<DispatchCall> = {}): DispatchCall {
+    return {
+      id: "call-1",
+      label: "No heat",
+      trade: "hvac",
+      status: "scheduled",
+      priority: "routine",
+      requiredCerts: [],
+      slaEnd: null,
+      lat: 39,
+      lng: -86,
+      parts: [],
+      platform: null,
+      clientName: null,
+      revenue: null,
+      ...over
+    };
+  }
+
+  function tech(over: Partial<DispatchTech> = {}): DispatchTech {
+    return {
+      id: "tech-1",
+      name: "Ada",
+      trades: ["hvac"],
+      certs: [],
+      truckId: "truck-1",
+      lat: 39,
+      lng: -86,
+      currentJobRemainingSeconds: 0,
+      ...over
+    };
+  }
+
+  function readiness(status: PartsReadiness["status"]): PartsReadiness {
+    return {
+      jobId: "job-1",
+      sku: status,
+      partName: status,
+      needed: 1,
+      truckId: "truck-1",
+      onTruck: null,
+      inWarehouse: null,
+      status,
+      explanation: status
+    };
+  }
+
+  it("marks slack of 15 minutes or less as tight, in milliseconds", () => {
+    const target = Date.parse(NOW);
+    const sla = (ms: number) => new Date(target + ms).toISOString();
+    expect(etaStatus(target, sla(5 * 60 * 1000))).toBe("tight");
+    expect(etaStatus(target, sla(14 * 60 * 1000 + 59 * 1000))).toBe("tight");
+    expect(etaStatus(target, sla(15 * 60 * 1000))).toBe("tight");
+    expect(etaStatus(target, sla(15 * 60 * 1000 + 1000))).toBe("on_time");
+  });
+
+  it("awards 8 SLA points for a tight window and 15 when slack is over 15 minutes", () => {
+    const target = Date.parse(NOW);
+    const tight = buildDispatchBoard({
+      nowIso: NOW,
+      calls: [call({ slaEnd: new Date(target + 5 * 60 * 1000).toISOString() })],
+      technicians: [tech()]
+    });
+    const almost = buildDispatchBoard({
+      nowIso: NOW,
+      calls: [call({ slaEnd: new Date(target + (14 * 60 + 59) * 1000).toISOString() })],
+      technicians: [tech()]
+    });
+    const onTime = buildDispatchBoard({
+      nowIso: NOW,
+      calls: [call({ slaEnd: new Date(target + 16 * 60 * 1000).toISOString() })],
+      technicians: [tech()]
+    });
+    expect(tight.calls[0]!.candidates[0]).toMatchObject({ etaStatus: "tight", breakdown: { sla: 8 } });
+    expect(almost.calls[0]!.candidates[0]).toMatchObject({ etaStatus: "tight", breakdown: { sla: 8 } });
+    expect(onTime.calls[0]!.candidates[0]).toMatchObject({ etaStatus: "on_time", breakdown: { sla: 15 } });
+    expect(tight.calls[0]!.candidates[0]!.explanation.join(" ")).toContain("from the reference clock");
+    expect(tight.calls[0]!.candidates[0]!.explanation.join(" ")).not.toContain("sample clock");
+  });
+
+  it("does not let several below-par trucks over-allocate one warehouse surplus", () => {
+    const report = analyzeInventory([
+      line({ locationType: "warehouse", locationId: "WH-1", sku: "VALVE", onHand: 8, minPar: 4 }),
+      line({ locationType: "truck", locationId: "truck-a", sku: "VALVE", onHand: 0, minPar: 3 }),
+      line({ locationType: "truck", locationId: "truck-b", sku: "VALVE", onHand: 0, minPar: 3 }),
+      line({ locationType: "truck", locationId: "truck-c", sku: "VALVE", onHand: 0, minPar: 3 })
+    ]);
+    const units = report.transfers.reduce((sum, row) => sum + row.quantity, 0);
+    expect(units).toBeLessThanOrEqual(4);
+    expect(units).toBe(4);
+    expect(report.totals.transferUnits).toBe(4);
+    expect(report.transfers.map((row) => row.quantity).sort((a, b) => b - a)).toEqual([3, 1]);
+  });
+
+  it("ranks uncounted worse than a warehouse stop and scores the pair at 10", () => {
+    expect(worstReadiness([readiness("uncounted"), readiness("warehouse-stop")])).toBe("uncounted");
+    expect(worstReadiness([readiness("warehouse-stop"), readiness("uncounted")])).toBe("uncounted");
+    const board = buildDispatchBoard({
+      nowIso: NOW,
+      lines: [
+        line({ locationType: "truck", locationId: "truck-1", sku: "UNCOUNTED", onHand: null, lastCountedAt: null }),
+        line({ locationType: "truck", locationId: "truck-1", sku: "STOCKED", onHand: 0, minPar: 1 }),
+        line({ locationType: "warehouse", locationId: "WH-1", sku: "STOCKED", onHand: 4, minPar: 1 })
+      ],
+      calls: [call({
+        parts: [
+          { sku: "UNCOUNTED", quantity: 1 },
+          { sku: "STOCKED", quantity: 1 }
+        ]
+      })],
+      technicians: [tech()]
+    });
+    expect(board.calls[0]!.candidates[0]).toMatchObject({ partsReadiness: "uncounted", breakdown: { parts: 10 } });
+  });
+
+  it("drops non-finite or out-of-range coordinates and non-finite routing settings", () => {
+    const board = buildDispatchBoard({
+      nowIso: NOW,
+      calls: [call({ lat: 999, lng: Number.NaN })],
+      technicians: [tech()]
+    });
+    const ranked = board.calls[0]!.candidates[0]!;
+    expect(ranked.miles).toBeNull();
+    expect(ranked.driveMinutes).toBeNull();
+    expect(Number.isFinite(ranked.score)).toBe(true);
+    expect(ranked.explanation.join(" ")).toMatch(/No shop-supplied GPS coordinates/);
+    expect(ranked.explanation.join(" ")).not.toMatch(/NaN/);
+
+    const provider = haversineRoutingProvider({ roadFactor: Number.POSITIVE_INFINITY, mph: Number.NaN });
+    const estimate = provider.estimate({ lat: 39, lng: -86 }, { lat: 39.01, lng: -86 });
+    expect(provider.id).toBe("haversine-road-1.3-mph-28");
+    expect(Number.isFinite(estimate.miles)).toBe(true);
+    expect(Number.isFinite(estimate.driveMinutes)).toBe(true);
+    expect(estimate.driveMinutes).toBeCloseTo((estimate.miles * 1.3 / 28) * 60, 1);
+  });
+
+  it("does not render NaN into an ETA countdown", () => {
+    const clock = buildEtaClock(
+      {
+        technicianId: "t",
+        technicianName: "Demo Tech",
+        nextCallId: "c",
+        currentJobRemainingSeconds: Number.NaN,
+        estimatedDriveSeconds: Number.POSITIVE_INFINITY,
+        slaEnd: null
+      },
+      NOW
+    );
+    expect(clock.currentJobRemainingSeconds).toBe(0);
+    expect(clock.estimatedDriveSeconds).toBe(0);
+    expect(clock.totalSeconds).toBe(0);
+    expect(clock.countdown).toBe("00:00");
+    expect(clock.countdown).not.toContain("NaN");
+  });
+
+  it("keeps revenue pace finite for a bad clock, a negative target, and a non-finite amount", () => {
+    const invalidNow = progressHorizon("daily", 1000, [], "not-a-date");
+    expect(Number.isFinite(invalidNow.elapsedFraction)).toBe(true);
+    expect(Number.isFinite(invalidNow.expectedPace)).toBe(true);
+    expect(invalidNow.elapsedFraction).toBe(0);
+    expect(invalidNow.expectedPace).toBe(0);
+
+    const negative = progressHorizon("weekly", -250, [], NOW);
+    expect(negative.target).toBe(0);
+    expect(negative.status).toBe("no_target");
+    expect(negative.percentToGoal).toBeNull();
+    expect(Number.isFinite(negative.expectedPace)).toBe(true);
+
+    const poisoned = progressHorizon(
+      "daily",
+      1000,
+      [
+        { at: NOW, amount: Number.NaN, trade: "hvac", technicianId: "t", technicianName: "Ada" },
+        { at: NOW, amount: Number.POSITIVE_INFINITY, trade: "hvac", technicianId: "t", technicianName: "Ada" },
+        { at: NOW, amount: 40, trade: "plumbing", technicianId: "t", technicianName: "Ada" }
+      ],
+      NOW
+    );
+    expect(poisoned.actual).toBe(40);
+    expect(poisoned.byTrade.every((slice) => Number.isFinite(slice.actual))).toBe(true);
+    expect(poisoned.byTrade.find((slice) => slice.key === "plumbing")?.actual).toBe(40);
+    expect(Number.isFinite(poisoned.expectedPace)).toBe(true);
+  });
+
+  it("shows a counted-looking line as uncounted when the count timestamp is missing", () => {
+    const board: ShopInventoryBoard = {
+      module: "shop_inventory",
+      generatedAt: NOW,
+      lines: [
+        line({ locationType: "truck", locationId: "truck-9", sku: "VALVE-1", onHand: 4, minPar: 2, lastCountedAt: null }),
+        line({ locationType: "truck", locationId: "truck-9", sku: "VALVE-2", onHand: 3, minPar: 2 })
+      ],
+      alerts: [],
+      transfers: [],
+      readiness: [],
+      totals: { lines: 2, warehouseLines: 0, truckLines: 2, belowPar: 0, uncounted: 1, transferUnits: 0 },
+      note: "shop-supplied",
+      source: { file: "data/runtime/local/shop-inventory.json", filePresent: true, inboundRows: 0, peers: [], synthetic: false },
+      live_backends: false,
+      tenant_data: false,
+      ordersPlaced: false
+    };
+    const html = renderShopInventoryPanel(board);
+    expect(html).toContain(">uncounted<");
+    expect(html).not.toContain(">4<");
+    expect(html).toContain(">3<");
   });
 });
 
