@@ -14,7 +14,11 @@ const NEW_TOOLS = [
   "trades_runtime_dispatch",
   "trades_runtime_eta",
   "trades_runtime_revenue",
-  "trades_runtime_tethers"
+  "trades_runtime_tethers",
+  "trades_runtime_growth",
+  "trades_runtime_ollama",
+  "trades_runtime_client_map_5d",
+  "trades_runtime_decision_lattice"
 ];
 
 describe("worker security headers", () => {
@@ -110,7 +114,11 @@ describe("public metadata lists the ops tools", () => {
       `${origin}/api/ops/dispatch.json`,
       `${origin}/api/ops/eta.json`,
       `${origin}/api/ops/revenue.json`,
-      `${origin}/api/ops/tethers.json`
+      `${origin}/api/ops/tethers.json`,
+      `${origin}/api/ops/growth.json`,
+      `${origin}/api/ops/ollama.json`,
+      `${origin}/api/ops/client-map-5d.json`,
+      `${origin}/api/ops/lattice.json`
     ]);
     expect(cite.agent_phonebook).toBe(`${origin}/.well-known/agent-phonebook.json`);
 

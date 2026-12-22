@@ -1,0 +1,24 @@
+# Local Trades-Runtime desk. Optional Ollama profile.
+# Author: Aziel Eliab. live_backends false. Does not start a shop pilot.
+services:
+  trades-runtime:
+    build: .
+    working_dir: /app
+    command: ["sh", "-c", "npm install && npx tsx src/cli.ts desk --port 8787"]
+    ports:
+      - "8787:8787"
+    environment:
+      NODE_ENV: development
+      TRADES_RUNTIME_DOCKER: "1"
+      OLLAMA_BASE_URL: http://ollama:11434
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    profiles: ["ollama"]
+
+volumes:
+  ollama-data:

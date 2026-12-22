@@ -336,7 +336,7 @@ npx tsx src/cli.ts health</pre>
 
       <div class="panel" id="mcp">
         <h2>Connect MCP</h2>
-        <p>Thin read-only surface for agents: <a href="/openapi.json">/openapi.json</a> and <a href="/mcp"><code>POST /mcp</code></a> (health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers). Public, no OAuth. Discover at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
+        <p>Thin read-only surface for agents: <a href="/openapi.json">/openapi.json</a> and <a href="/mcp"><code>POST /mcp</code></a> (health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers, growth, ollama, 5D Map, decision lattice). Public, no OAuth. Discover at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
         <p><a class="btn" href="/connect">Connect ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio</a></p>
         <ul>${clients}</ul>
       </div>
@@ -364,6 +364,26 @@ npx tsx src/cli.ts health</pre>
           <a href="${escapeHtml(REPOSITORY)}">GitHub</a>
         </p>
       </div>
+    </section>
+
+    <section class="panel" id="one-click-install">
+      <h2>One-Click Install</h2>
+      <p>Install the local desk on your machine. The public Worker stays a read-only demo.</p>
+      <div class="copy-line">
+        <code>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh | sh</code>
+      </div>
+      <div class="copy-line">
+        <code>irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</code>
+      </div>
+      <p>
+        <a href="/install.sh">/install.sh</a> ·
+        <a href="/install.ps1">/install.ps1</a> ·
+        macOS launcher <code>scripts/install/Start-TradesRuntime.command</code> ·
+        Windows launcher <code>scripts/install/Start-TradesRuntime.bat</code>
+      </p>
+      <pre>docker compose up --build
+docker compose --profile ollama up --build</pre>
+      <p>Cursor and Claude Desktop MCP snippets stay on <a href="/connect">/connect</a>.</p>
     </section>
 
     <section id="pack">
@@ -438,6 +458,12 @@ npx tsx src/cli.ts desk</pre>
     <p class="notice">On that machine the desk can switch a light or dark theme and open a printable snapshot. Both stay local. The lane view counts slots or a known trade token. It does not draw a map. Call filters, <code>/api/calls/week.json</code>, and <code>/api/huddle</code> also stay on that machine. This page still does not load company jobs.</p>
     <p>Option C prep on that machine is <code>npm run pilot:prep</code>. The receipt keeps <code>pilot_started false</code>. It does not start a company pilot. After prep is green, that shop runs <code>npm run pilot:start -- --branch &lt;branchId&gt;</code> on its own machine. This Worker does not run that prep and does not hold the shop's exports or credentials.</p>
     <p class="notice">Writes require operator approval and are off by default. They run only on the shop machine, and only with that shop's local backends. The public demo keeps live_backends false. Option D is not started.</p>
+    <section class="panel" id="one-click-install">
+      <h2>One-Click Install</h2>
+      <pre>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh | sh
+irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</pre>
+      <p><a href="/install.sh">/install.sh</a> · <a href="/install.ps1">/install.ps1</a></p>
+    </section>
     ${renderOpsApp()}
     <p><a class="btn" href="/#workspace">Use on Worker</a></p>
   </main>
@@ -502,7 +528,7 @@ export function renderConnect(): string {
     ${humanNav("connect")}
     <h1>Connect a client</h1>
     <p class="lede">Public MCP for ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio. Paste the URL. No authentication.</p>
-    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Nine tools, all read-only: health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers. This page ships in the Worker source and is not a deploy.</p>
+    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Thirteen tools, all read-only: health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers, growth, ollama, client_map_5d, decision_lattice. This page ships in the Worker source and is not a deploy.</p>
 
     <div class="panel" id="mcp-url">
       <h2>MCP URL</h2>
@@ -567,6 +593,20 @@ export function renderConnect(): string {
       <p>Paste this into LM Studio's <code>mcp.json</code>. No authentication.</p>
       <pre>${escapeHtml(lmSnippet)}</pre>
       <button type="button" class="btn" data-copy="${escapeHtml(lmSnippet)}">Copy LM Studio snippet</button>
+    </div>
+
+    <div class="panel" id="one-click-install">
+      <h2>One-Click Install</h2>
+      <div class="copy-line">
+        <code>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh | sh</code>
+        <button type="button" class="btn" data-copy="curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh | sh">Copy macOS/Linux one-liner</button>
+      </div>
+      <div class="copy-line">
+        <code>irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</code>
+        <button type="button" class="btn" data-copy="irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex">Copy Windows one-liner</button>
+      </div>
+      <p>Double-click launchers: <code>Start-TradesRuntime.command</code> and <code>Start-TradesRuntime.bat</code>. Docker: <code>docker compose up --build</code>. Optional Ollama: <code>docker compose --profile ollama up --build</code>.</p>
+      <p>Cursor: <a href="/install/cursor.json">/install/cursor.json</a>. Claude Desktop: <a href="/install/claude-desktop.json">/install/claude-desktop.json</a>.</p>
     </div>
 
     <div class="panel" id="discovery">

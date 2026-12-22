@@ -51,7 +51,11 @@ describe("read-only tools describe the local package's modules and platform peer
       "trades_runtime_dispatch",
       "trades_runtime_eta",
       "trades_runtime_revenue",
-      "trades_runtime_tethers"
+      "trades_runtime_tethers",
+      "trades_runtime_growth",
+      "trades_runtime_ollama",
+      "trades_runtime_client_map_5d",
+      "trades_runtime_decision_lattice"
     ]);
     const cite = tools.find((t) => t.name === "trades_runtime_cite")!;
     expect(cite.description).toMatch(/Read-only/);

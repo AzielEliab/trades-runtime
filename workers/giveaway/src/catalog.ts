@@ -146,7 +146,11 @@ export function citeBody(): Record<string, unknown> {
       "trades_runtime_dispatch",
       "trades_runtime_eta",
       "trades_runtime_revenue",
-      "trades_runtime_tethers"
+      "trades_runtime_tethers",
+      "trades_runtime_growth",
+      "trades_runtime_ollama",
+      "trades_runtime_client_map_5d",
+      "trades_runtime_decision_lattice"
     ],
     ops_api: [
       `${PUBLIC_ORIGIN}/api/ops/sample.json`,
@@ -154,7 +158,11 @@ export function citeBody(): Record<string, unknown> {
       `${PUBLIC_ORIGIN}/api/ops/dispatch.json`,
       `${PUBLIC_ORIGIN}/api/ops/eta.json`,
       `${PUBLIC_ORIGIN}/api/ops/revenue.json`,
-      `${PUBLIC_ORIGIN}/api/ops/tethers.json`
+      `${PUBLIC_ORIGIN}/api/ops/tethers.json`,
+      `${PUBLIC_ORIGIN}/api/ops/growth.json`,
+      `${PUBLIC_ORIGIN}/api/ops/ollama.json`,
+      `${PUBLIC_ORIGIN}/api/ops/client-map-5d.json`,
+      `${PUBLIC_ORIGIN}/api/ops/lattice.json`
     ],
     ai: `${PUBLIC_ORIGIN}/ai.txt`,
     humans: `${PUBLIC_ORIGIN}/humans.txt`,
@@ -228,8 +236,9 @@ Field tethers: ${FIELD_TETHERS.map((tether) => tether.label).join(", ")}
 Distributors: ${DISTRIBUTOR_PEERS.map((tether) => tether.label).join(", ")}
 
 ## MCP tools
-Read-only tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers.
-Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json.
+Read-only tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice.
+Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json, ${PUBLIC_ORIGIN}/api/ops/growth.json, ${PUBLIC_ORIGIN}/api/ops/ollama.json, ${PUBLIC_ORIGIN}/api/ops/client-map-5d.json, ${PUBLIC_ORIGIN}/api/ops/lattice.json.
+Installers: ${PUBLIC_ORIGIN}/install.sh and ${PUBLIC_ORIGIN}/install.ps1.
 Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json
 
 ## AI clients
@@ -255,9 +264,10 @@ Connect: ${PUBLIC_ORIGIN}/connect
 
 Local-first BYO TypeScript runtime for HVAC, plumbing, electrical, sewer, and cross-trades.
 People bring their own ServiceTitan and ProBooks. Humans use the giveaway Worker UI on this VibeLock host (browser / PWA) without downloading first. Agents use OpenAPI and MCP. The optional counted pack is GET /download. The operator desk still installs on the operator machine.
-Thin OpenAPI/MCP for health, stats, cite, skill, inventory, dispatch, eta, revenue, and tethers.
-Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers.
-Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json.
+Thin OpenAPI/MCP for health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers, growth, ollama, 5D Map, and the decision lattice.
+Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice.
+Sample ops JSON: ${PUBLIC_ORIGIN}/api/ops/sample.json, ${PUBLIC_ORIGIN}/api/ops/inventory.json, ${PUBLIC_ORIGIN}/api/ops/dispatch.json, ${PUBLIC_ORIGIN}/api/ops/eta.json, ${PUBLIC_ORIGIN}/api/ops/revenue.json, ${PUBLIC_ORIGIN}/api/ops/tethers.json, ${PUBLIC_ORIGIN}/api/ops/growth.json, ${PUBLIC_ORIGIN}/api/ops/ollama.json, ${PUBLIC_ORIGIN}/api/ops/client-map-5d.json, ${PUBLIC_ORIGIN}/api/ops/lattice.json.
+5D Map: baseModel aziel-runtime-4d-map, calibratedFor trades-runtime, modifiesAzielRuntime false.
 Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json.
 
 ## In the local package (not on this Worker)
@@ -365,6 +375,12 @@ export function openApiSpec(): Record<string, unknown> {
       "/api/ops/eta.json": { get: { summary: "Sample office ETA clocks. Not a live vehicle track." } },
       "/api/ops/revenue.json": { get: { summary: "Sample daily through annual revenue goals." } },
       "/api/ops/tethers.json": { get: { summary: "Field tethers and distributor peers, including Jobber, HomePro, ServiceTitan, Bluon, and Fieldpiece." } },
+      "/api/ops/growth.json": { get: { summary: "Sample top-sold items, seasonal promos, and shadow campaign projections. executed false." } },
+      "/api/ops/ollama.json": { get: { summary: "Sample Ollama advisor preview. liveOllama false. localOnly true." } },
+      "/api/ops/client-map-5d.json": { get: { summary: "Sample 5D Map by Chicago-area 606xx ZIP boundaries. modifiesAzielRuntime false." } },
+      "/api/ops/lattice.json": { get: { summary: "Sample SHA-256 decision lattice and verify result." } },
+      "/install.sh": { get: { summary: "macOS/Linux installer script. text/plain. nosniff." } },
+      "/install.ps1": { get: { summary: "Windows PowerShell installer script. text/plain. nosniff." } },
       "/manifest.webmanifest": { get: { summary: "PWA manifest. No external fonts or scripts." } },
       "/local-desk": {
         get: { summary: "Install notes for the local operator desk. HTML. This Worker does not host tenant metrics." }
@@ -382,7 +398,7 @@ export function openApiSpec(): Record<string, unknown> {
         post: {
           summary: "Read-only MCP JSON-RPC (initialize, tools/list, tools/call)",
           description:
-            "Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers. Each tool sets readOnlyHint true. Public, no OAuth. Sample ops JSON is /api/ops/*.json. Agent phonebook is /.well-known/agent-phonebook.json. initialize echoes 2025-11-25 when the client requests it, and still echoes 2024-11-05, 2025-03-26, and 2025-06-18. Does not increment counters. cite and skill describe the local package's modules and platform peers; none of them runs here."
+            "Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice. Each tool sets readOnlyHint true. Public, no OAuth. Sample ops JSON is /api/ops/*.json. Agent phonebook is /.well-known/agent-phonebook.json. initialize echoes 2025-11-25 when the client requests it, and still echoes 2024-11-05, 2025-03-26, and 2025-06-18. Does not increment counters. cite and skill describe the local package's modules and platform peers; none of them runs here."
         }
       }
     }

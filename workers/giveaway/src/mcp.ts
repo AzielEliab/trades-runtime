@@ -1,5 +1,6 @@
 import { citeBody, healthBody, skillMarkdown, statsBody } from "./catalog.js";
 import { OPS_SAMPLE } from "../../../src/domain/ops-sample.js";
+import { PUBLIC_GROWTH_SAMPLE, PUBLIC_LATTICE_SAMPLE, PUBLIC_MAP_SAMPLE, PUBLIC_OLLAMA_SAMPLE } from "../../../src/domain/ops-expansion-sample.js";
 import type { CountStore } from "./counters.js";
 import { classificationMethodForRequest, readFleetStats } from "./counters.js";
 import { AUTHOR, PRODUCT, PUBLIC_ORIGIN, VERSION } from "./identity.js";
@@ -23,7 +24,7 @@ export const LATEST_PROTOCOL_VERSION: ProtocolVersion = PROTOCOL_VERSIONS[0];
 export const DEFAULT_PROTOCOL_VERSION: ProtocolVersion = "2024-11-05";
 
 const INSTRUCTIONS =
-  "Public read-only Trades-Runtime giveaway. Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers. Sample ops JSON: /api/ops/sample.json, /api/ops/inventory.json, /api/ops/dispatch.json, /api/ops/eta.json, /api/ops/revenue.json, /api/ops/tethers.json. Agent phonebook: /.well-known/agent-phonebook.json. No authentication. This Worker holds no tenant data and does not write. tenant_data false.";
+  "Public read-only Trades-Runtime giveaway. Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice. Sample ops JSON: /api/ops/sample.json, /api/ops/inventory.json, /api/ops/dispatch.json, /api/ops/eta.json, /api/ops/revenue.json, /api/ops/tethers.json, /api/ops/growth.json, /api/ops/ollama.json, /api/ops/client-map-5d.json, /api/ops/lattice.json. Agent phonebook: /.well-known/agent-phonebook.json. No authentication. This Worker holds no tenant data and does not write. tenant_data false.";
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
@@ -104,6 +105,30 @@ const TOOLS = [
   {
     name: "trades_runtime_tethers",
     description: "Sample-labeled tether roster: Jobber, HomePro, ServiceTitan, ServiceTitan Field App, Bluon, Fieldpiece App, existing peers, and distributors. Read-only. Writes off.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_growth",
+    description: "Sample top-sold ranking, season-aware promo suggestions, and shadow campaign projections. Read-only. executed false. Public Worker never runs ads.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_ollama",
+    description: "Sample Ollama advisor preview. liveOllama false. localOnly true. Sample Demo Data. Read-only.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_client_map_5d",
+    description: "Sample 5D Map calibrated for trades by ZIP boundaries. baseModel aziel-runtime-4d-map. modifiesAzielRuntime false. Read-only. Chicago-area 606xx demo ZIPs.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { ...READ_ONLY_ANNOTATIONS }
+  },
+  {
+    name: "trades_runtime_decision_lattice",
+    description: "Sample SHA-256 decision lattice with original options, choice, parent hashes, and verify result. Read-only.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { ...READ_ONLY_ANNOTATIONS }
   }
@@ -192,6 +217,18 @@ export async function handleMcp(
     if (name === "trades_runtime_revenue") return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, revenue: OPS_SAMPLE.revenue, tenant_data: false }, echoed);
     if (name === "trades_runtime_tethers") {
       return rpcTool(id, { banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, fieldTethers: OPS_SAMPLE.fieldTethers, distributors: OPS_SAMPLE.distributors, tethers: OPS_SAMPLE.tethers, tenant_data: false }, echoed);
+    }
+    if (name === "trades_runtime_growth") {
+      return rpcTool(id, { ...PUBLIC_GROWTH_SAMPLE, tenant_data: false, executed: false }, echoed);
+    }
+    if (name === "trades_runtime_ollama") {
+      return rpcTool(id, { ...PUBLIC_OLLAMA_SAMPLE, tenant_data: false, liveOllama: false, localOnly: true }, echoed);
+    }
+    if (name === "trades_runtime_client_map_5d") {
+      return rpcTool(id, { ...PUBLIC_MAP_SAMPLE, tenant_data: false }, echoed);
+    }
+    if (name === "trades_runtime_decision_lattice") {
+      return rpcTool(id, { ...PUBLIC_LATTICE_SAMPLE, tenant_data: false }, echoed);
     }
     return rpcError(id, -32601, `Unknown tool: ${name ?? ""}`);
   }
