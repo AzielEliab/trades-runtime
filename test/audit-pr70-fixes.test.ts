@@ -1,5 +1,6 @@
 import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { request as httpRequest } from "node:http";
+import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../src/core/hash.js";
@@ -18,7 +19,50 @@ import {
   readCappedResponseText
 } from "../src/domain/ollama-advisor.js";
 import { INSTALL_PS1, INSTALL_SH } from "../src/install/public-scripts.js";
-import { startOperatorDesk } from "../src/desk/server.js";
+import { isLoopbackAddress, startOperatorDesk } from "../src/desk/server.js";
+
+function localNonLoopbackIpv4(): string {
+  const preferred = "172.30.0.2";
+  const found: string[] = [];
+  for (const entries of Object.values(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      const family = String(entry.family);
+      if ((family === "IPv4" || family === "4") && !entry.internal) found.push(entry.address);
+    }
+  }
+  if (found.includes(preferred)) return preferred;
+  if (found[0]) return found[0];
+  throw new Error("Docker Host spoof test needs a non-loopback IPv4 address");
+}
+
+function deskHttp(args: {
+  host: string;
+  port: number;
+  path: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        host: args.host,
+        port: args.port,
+        path: args.path,
+        method: args.method ?? "GET",
+        headers: args.headers
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+      }
+    );
+    req.on("error", reject);
+    if (args.body) req.write(args.body);
+    req.end();
+  });
+}
 
 const snapshot = {
   revenuePace: "behind",
@@ -263,10 +307,108 @@ describe("PR70 audit fixes", () => {
     const roiCells = aggregateZipMap({ rows: SAMPLE_ZIP_CLIENTS, season: "all", metric: "promo_roi", trade: "all" });
     const withPromo = roiCells.find((cell) => cell.recommendedPromo);
     expect(withPromo).toBeTruthy();
+    expect(withPromo!.promoRoi).not.toBe(0);
     expect(withPromo!.promoRoi).not.toBe(Math.round(((withPromo!.topItemVolume || 1) / 10) * 100) / 100);
-    const revenue = withPromo!.revenue;
     const promoRows = SAMPLE_ZIP_CLIENTS.filter((row) => row.zip === withPromo!.zip);
-    const cost = promoRows.reduce((sum, row) => sum + row.ticket * Math.max(row.quantity, 1), 0);
-    expect(withPromo!.promoRoi).toBeCloseTo((revenue - cost) / cost, 3);
+    const spend = promoRows.reduce((sum, row) => sum + (row.promoSpendUsd ?? 0), 0);
+    const attributed = promoRows.reduce((sum, row) => sum + (row.promoAttributedRevenueUsd ?? row.revenue), 0);
+    expect(spend).toBeGreaterThan(0);
+    expect(withPromo!.promoRoi).toBeCloseTo((attributed - spend) / spend, 3);
+    const zipRois = roiCells.filter((cell) => cell.clientCount > 0).map((cell) => cell.promoRoi);
+    expect(zipRois).toHaveLength(7);
+    expect(zipRois.every((roi) => roi !== 0)).toBe(true);
+    expect(new Set(zipRois).size).toBeGreaterThan(1);
+  });
+
+  it("refuses Docker Host spoofing from a non-loopback peer and hides the desk token", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tr-audit-docker-host-"));
+    const previousDocker = process.env.TRADES_RUNTIME_DOCKER;
+    const previousGateway = process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+    process.env.TRADES_RUNTIME_DOCKER = "1";
+    delete process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+    const peer = localNonLoopbackIpv4();
+    expect(isLoopbackAddress(peer)).toBe(false);
+    const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    const spoofHost = `127.0.0.1:${desk.port}`;
+    const spoofOrigin = `http://127.0.0.1:${desk.port}`;
+    try {
+      const loopbackHtml = await (await fetch(`${desk.url.replace("0.0.0.0", "127.0.0.1")}`)).text();
+      expect(loopbackHtml).toContain('meta name="trades-desk-token"');
+      const loopbackApprovals = await (await fetch(`${desk.url.replace("0.0.0.0", "127.0.0.1")}api/approvals`)).json() as { loopback: boolean };
+      expect(loopbackApprovals.loopback).toBe(true);
+
+      const spoofedHome = await deskHttp({
+        host: peer,
+        port: desk.port,
+        path: "/",
+        headers: { Host: spoofHost }
+      });
+      expect(spoofedHome.status).toBe(200);
+      expect(spoofedHome.body).not.toContain('meta name="trades-desk-token"');
+
+      const denied = [
+        await deskHttp({ host: peer, port: desk.port, path: "/api/growth", headers: { Host: spoofHost, Origin: spoofOrigin } }),
+        await deskHttp({ host: peer, port: desk.port, path: "/api/approvals", headers: { Host: spoofHost, Origin: spoofOrigin } }),
+        await deskHttp({ host: peer, port: desk.port, path: "/api/permissions", headers: { Host: spoofHost, Origin: spoofOrigin } }),
+        await deskHttp({
+          host: peer,
+          port: desk.port,
+          path: "/api/growth/execute",
+          method: "POST",
+          headers: { Host: spoofHost, Origin: spoofOrigin, "content-type": "application/json" },
+          body: JSON.stringify({ maxDailySpendUsd: 500 })
+        }),
+        await deskHttp({
+          host: peer,
+          port: desk.port,
+          path: "/api/ollama/advise",
+          method: "POST",
+          headers: { Host: spoofHost, Origin: spoofOrigin, "content-type": "application/json" },
+          body: JSON.stringify({ mode: "morning_huddle" })
+        })
+      ];
+      for (const response of denied) expect(response.status).toBe(403);
+
+      const tokenHeaders = {
+        Host: spoofHost,
+        Origin: spoofOrigin,
+        "x-trades-desk-token": desk.deskToken
+      };
+      expect((await deskHttp({ host: peer, port: desk.port, path: "/api/growth", headers: tokenHeaders })).status).toBe(200);
+      const approvals = await deskHttp({ host: peer, port: desk.port, path: "/api/approvals", headers: tokenHeaders });
+      expect(approvals.status).toBe(200);
+      expect(JSON.parse(approvals.body).loopback).toBe(false);
+      expect((await deskHttp({ host: peer, port: desk.port, path: "/api/permissions", headers: tokenHeaders })).status).toBe(200);
+      expect((await deskHttp({
+        host: peer,
+        port: desk.port,
+        path: "/api/growth/execute",
+        method: "POST",
+        headers: { ...tokenHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ maxDailySpendUsd: 500 })
+      })).status).toBe(200);
+      expect((await deskHttp({
+        host: peer,
+        port: desk.port,
+        path: "/api/ollama/advise",
+        method: "POST",
+        headers: { ...tokenHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ mode: "morning_huddle" })
+      })).status).toBe(200);
+
+      const tokenHome = await deskHttp({
+        host: peer,
+        port: desk.port,
+        path: "/",
+        headers: { Host: spoofHost, "x-trades-desk-token": desk.deskToken }
+      });
+      expect(tokenHome.body).not.toContain('meta name="trades-desk-token"');
+    } finally {
+      await desk.close();
+      if (previousDocker === undefined) delete process.env.TRADES_RUNTIME_DOCKER;
+      else process.env.TRADES_RUNTIME_DOCKER = previousDocker;
+      if (previousGateway === undefined) delete process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+      else process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP = previousGateway;
+    }
   });
 });
