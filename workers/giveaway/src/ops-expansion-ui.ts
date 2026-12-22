@@ -20,6 +20,7 @@ export const OPS_EXPANSION_CSS = `
     .preset-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
     .wizard { border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem; background: var(--bg-inset); }
     .map5d { width: 100%; max-width: 720px; background: #0d0f0c; border: 1px solid var(--line); border-radius: 12px; }
+    .map5d text { pointer-events: none; }
     .lattice-badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--good); color: var(--good); }
     .lattice-badge.bad { border-color: #c45b4a; color: #e0a090; }
     .health-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); }
@@ -130,10 +131,11 @@ export function renderOpsExpansionPanels(): string {
     <div role="tabpanel" id="ops-panel-ollama" aria-labelledby="ops-tab-ollama" data-ops-panel="ollama" hidden>
       <h2>Ask AI (Ollama)</h2>
       <p class="ops-banner"><strong>${esc(ollama.banner)}</strong> liveOllama false. localOnly true. Sample Demo Data.</p>
-      <p>${esc(ollama.output)}</p>
+      <p id="ollama-preview">${esc(ollama.output)}</p>
       <ol>${ollama.startInstructions.map((line) => `<li>${esc(line)}</li>`).join("")}</ol>
       <label>Mode <select id="ollama-mode"><option value="morning_huddle">Morning huddle</option><option value="promo_copy">Promo copy</option><option value="quote_winback">Quote win-back</option><option value="ask_shop">Ask the shop</option></select></label>
       <label>Question <input id="ollama-question" type="text" value="What should the office watch today?"></label>
+      <button type="button" id="ollama-preview-btn">Update sample preview</button>
       <p class="quiet">This public page shows the labeled fallback. Live Ollama stays on the operator machine at /api/ollama/advise.</p>
     </div>
     <div role="tabpanel" id="ops-panel-lattice" aria-labelledby="ops-tab-lattice" data-ops-panel="lattice" hidden>
@@ -188,6 +190,8 @@ export const OPS_EXPANSION_JS = `
       label.setAttribute("y", String(360 - cell.y * 280 - height - 6));
       label.setAttribute("fill", "#ece7dc");
       label.setAttribute("font-size", "12");
+      label.setAttribute("data-zip", cell.zip);
+      label.setAttribute("pointer-events", "none");
       label.textContent = cell.zip;
       g.appendChild(poly);
       g.appendChild(label);
@@ -237,13 +241,16 @@ export const OPS_EXPANSION_JS = `
       if (wiz) wiz.hidden = false;
     }
     if (target.id === "wizard-close" || target.id === "wizard-skip-ollama") {
+      saveWizardPrefs();
       var wizClose = document.getElementById("setup-wizard");
       if (wizClose) wizClose.hidden = true;
     }
     if (target.id === "wizard-sample") {
       var status = document.getElementById("wizard-file-status");
-      if (status) status.textContent = "Sample shop loaded. Sample Demo Data. Nothing stored on this Worker.";
+      if (status) status.textContent = "Sample shop loaded. 14 sample rows previewed. Sample Demo Data. Nothing stored on this Worker.";
+      saveWizardPrefs();
     }
+    if (target.id === "ollama-preview-btn") updateOllamaPreview();
     var preset = target.getAttribute && target.getAttribute("data-preset");
     if (preset === "emergency") {
       Array.prototype.forEach.call(root.querySelectorAll('input[name="flag"]'), function (box) { box.checked = box.value === "emergency"; });
@@ -276,6 +283,8 @@ export const OPS_EXPANSION_JS = `
         card.hidden = domain !== "all" && card.getAttribute("data-lattice-domain") !== domain;
       });
     }
+    if (event.target && (event.target.id === "ollama-mode" || event.target.id === "ollama-question")) updateOllamaPreview();
+    if (event.target && (event.target.id === "wizard-daily" || event.target.id === "wizard-monthly" || event.target.id === "wizard-annual" || event.target.id === "wizard-ollama-url" || event.target.name === "wizard-trade")) saveWizardPrefs();
     if (event.target && event.target.id === "growth-season") {
       fetch("/api/ops/growth.json?season=" + encodeURIComponent(event.target.value)).then(function (r) { return r.json(); }).then(function (board) {
         var host = document.getElementById("growth-promos");
@@ -297,7 +306,13 @@ export const OPS_EXPANSION_JS = `
     if (!chosen || !status) return;
     var reader = new FileReader();
     reader.onload = function () {
-      status.textContent = "Previewed " + chosen.name + " in this browser only. Not uploaded to this Worker.";
+      var parsed = parseWizardExport(chosen.name, String(reader.result || ""));
+      status.textContent = parsed.ok
+        ? ("Parsed " + parsed.count + " rows from " + chosen.name + " in this browser only. Preview: " + parsed.preview + ". Not uploaded to this Worker.")
+        : ("Could not parse " + chosen.name + ": " + parsed.error);
+    };
+    reader.onerror = function () {
+      status.textContent = "Could not read " + chosen.name + ".";
     };
     reader.readAsText(chosen);
   });
@@ -309,5 +324,63 @@ export const OPS_EXPANSION_JS = `
       if (!isFinite(n) || n < 0) input.value = "0";
     });
   });
+  function parseWizardExport(name, text) {
+    var trimmed = String(text || "").trim();
+    if (!trimmed) return { ok: false, error: "file is empty" };
+    try {
+      if (/\\.json$/i.test(name) || trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[") {
+        var data = JSON.parse(trimmed);
+        var rows = Array.isArray(data) ? data : (data.jobs || data.rows || data.entries || data.lines || []);
+        if (!Array.isArray(rows)) rows = [data];
+        var preview = rows.slice(0, 3).map(function (row) {
+          if (!row || typeof row !== "object") return String(row);
+          return row.id || row.jobId || row.sku || row.name || "row";
+        }).join(", ");
+        return { ok: true, count: rows.length, preview: preview || "object" };
+      }
+      var lines = trimmed.split(/\\r?\\n/).filter(function (line) { return line.trim(); });
+      if (lines.length < 2) return { ok: false, error: "CSV needs a header and at least one row" };
+      return { ok: true, count: lines.length - 1, preview: lines[1].slice(0, 80) };
+    } catch (err) {
+      return { ok: false, error: "invalid JSON or CSV" };
+    }
+  }
+  function saveWizardPrefs() {
+    var trades = Array.prototype.map.call(root.querySelectorAll('input[name="wizard-trade"]:checked'), function (box) { return box.value; });
+    var payload = {
+      trades: trades,
+      daily: (document.getElementById("wizard-daily") || {}).value || "",
+      monthly: (document.getElementById("wizard-monthly") || {}).value || "",
+      annual: (document.getElementById("wizard-annual") || {}).value || "",
+      ollamaUrl: (document.getElementById("wizard-ollama-url") || {}).value || ""
+    };
+    try { localStorage.setItem("trades-runtime.wizard.v1", JSON.stringify(payload)); } catch (e) {}
+  }
+  function loadWizardPrefs() {
+    try {
+      var raw = localStorage.getItem("trades-runtime.wizard.v1");
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (saved.daily) { var daily = document.getElementById("wizard-daily"); if (daily) daily.value = saved.daily; }
+      if (saved.monthly) { var monthly = document.getElementById("wizard-monthly"); if (monthly) monthly.value = saved.monthly; }
+      if (saved.annual) { var annual = document.getElementById("wizard-annual"); if (annual) annual.value = saved.annual; }
+      if (saved.ollamaUrl) { var ollamaUrl = document.getElementById("wizard-ollama-url"); if (ollamaUrl) ollamaUrl.value = saved.ollamaUrl; }
+      if (Array.isArray(saved.trades)) {
+        Array.prototype.forEach.call(root.querySelectorAll('input[name="wizard-trade"]'), function (box) {
+          box.checked = saved.trades.indexOf(box.value) >= 0;
+        });
+      }
+    } catch (e) {}
+  }
+  function updateOllamaPreview() {
+    var preview = document.getElementById("ollama-preview");
+    if (!preview) return;
+    var mode = (document.getElementById("ollama-mode") || {}).value || "morning_huddle";
+    var question = (document.getElementById("ollama-question") || {}).value || "What should the office watch today?";
+    preview.textContent = "Sample Demo Data. Deterministic fallback brief. Mode: " + mode + ". Question: " + question + ". Live Ollama stays on the operator machine.";
+  }
+  var question = document.getElementById("ollama-question");
+  if (question) question.addEventListener("input", updateOllamaPreview);
+  loadWizardPrefs();
   loadMap().then(function (board) { paintMap(board); });
 `;

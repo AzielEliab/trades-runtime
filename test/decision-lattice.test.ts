@@ -46,7 +46,12 @@ describe("decision lattice", () => {
       parentHashes: [parent]
     });
     const verify = verifyDecisionLattice(lattice.entries, lattice.genesis);
-    expect(verify).toEqual({ valid: true, checkedCount: 2, brokenAtSeq: null, reason: null });
+    expect(verify.valid).toBe(true);
+    expect(verify.checkedCount).toBe(2);
+    expect(verify.brokenAtSeq).toBeNull();
+    expect(verify.reason).toBeNull();
+    expect(verify.count).toBe(2);
+    expect(verify.tipHash).toBe(lattice.tipHash);
   });
 
   it("detects mutated options, altered choice, reordered nodes, and broken parents", () => {
@@ -95,7 +100,10 @@ describe("decision lattice", () => {
     const calibration = board.lattice.entries.filter((entry) => entry.domain === "ad_calibration");
     expect(calibration.length).toBeGreaterThan(0);
     expect(calibration.every((entry) => entry.originalOptions.some((option) => option.id === "baseline_prior"))).toBe(true);
-    expect(verifyDecisionLattice(board.lattice.entries, board.lattice.genesis)).toEqual({
+    expect(verifyDecisionLattice(board.lattice.entries, board.lattice.genesis, {
+      expectedTipHash: board.lattice.tipHash,
+      expectedCount: board.lattice.count
+    })).toMatchObject({
       valid: true,
       checkedCount: board.lattice.entries.length,
       brokenAtSeq: null,

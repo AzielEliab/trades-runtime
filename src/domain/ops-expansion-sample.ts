@@ -187,7 +187,10 @@ export function buildPublicLatticeSample(): LatticeSample {
     rationale: [growthBoard.execute.reason, "writeBack refused"],
     parentHashes: [shadowHash]
   });
-  const verify = verifyDecisionLattice(lattice.entries, lattice.genesis);
+  const verify = verifyDecisionLattice(lattice.entries, lattice.genesis, {
+    expectedTipHash: lattice.tipHash,
+    expectedCount: lattice.count
+  });
   return {
     banner: SAMPLE_DEMO_BANNER,
     dataLabel: "sample-demo",

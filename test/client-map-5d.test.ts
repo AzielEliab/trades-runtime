@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_ZIP_CLIENTS, aggregateZipMap, buildClientMap5d, normalizeZip, usableUnit } from "../src/domain/client-map-5d.js";
+import { SAMPLE_ZIP_CLIENTS, aggregateZipMap, buildClientMap5d, normalizeZip, parseMapSeason, usableUnit } from "../src/domain/client-map-5d.js";
 
 describe("5D Map", () => {
   it("aggregates clients by Chicago-area ZIP and scrubs season", () => {
@@ -23,6 +23,7 @@ describe("5D Map", () => {
     expect(usableUnit(1.2)).toBeNull();
     expect(usableUnit(Number.NaN)).toBeNull();
     expect(usableUnit(0.4)).toBe(0.4);
+    expect(parseMapSeason("nope")).toBeNull();
     const hvac = aggregateZipMap({ rows: SAMPLE_ZIP_CLIENTS, season: "all", metric: "top_item_volume", trade: "hvac" });
     expect(hvac.some((cell) => cell.trades.includes("plumbing") && cell.clientCount > 0)).toBe(false);
   });

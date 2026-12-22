@@ -61,6 +61,8 @@ export interface DecisionLattice {
   author: "Aziel Eliab";
   genesis: string;
   entries: LatticeNode[];
+  tipHash: string;
+  count: number;
   live_backends: false;
   tenant_data: false;
   writes: false;
@@ -71,6 +73,19 @@ export interface LatticeVerifyResult {
   checkedCount: number;
   brokenAtSeq: number | null;
   reason: string | null;
+  tipHash: string;
+  count: number;
+}
+
+export interface LatticeVerifyOptions {
+  expectedTipHash?: string;
+  expectedCount?: number;
+}
+
+export interface LatticeManifest {
+  genesis: string;
+  tipHash: string;
+  count: number;
 }
 
 export const LATTICE_GENESIS = sha256Canonical({ product: "trades-runtime", kind: "decision-lattice-genesis" });
@@ -102,13 +117,28 @@ export function emptyDecisionLattice(): DecisionLattice {
     author: "Aziel Eliab",
     genesis: LATTICE_GENESIS,
     entries: [],
+    tipHash: LATTICE_GENESIS,
+    count: 0,
     live_backends: false,
     tenant_data: false,
     writes: false
   };
 }
 
+function assertLatticeNodeInput(input: LatticeNodeInput): void {
+  if (!(LATTICE_DOMAINS as readonly string[]).includes(input.domain)) {
+    throw new Error(`unknown lattice domain: ${String(input.domain)}`);
+  }
+  if (!Array.isArray(input.originalOptions) || input.originalOptions.length === 0) {
+    throw new Error("originalOptions must be a non-empty list");
+  }
+  if (!input.originalOptions.some((option) => option.id === input.chosenOptionId)) {
+    throw new Error(`chosenOptionId is not in originalOptions: ${input.chosenOptionId}`);
+  }
+}
+
 export function appendLatticeNode(lattice: DecisionLattice, input: LatticeNodeInput): DecisionLattice {
+  assertLatticeNodeInput(input);
   const seq = lattice.entries.length + 1;
   const prevHash = lattice.entries.at(-1)?.entryHash ?? lattice.genesis;
   const parentHashes = [...(input.parentHashes ?? [])];
@@ -137,24 +167,54 @@ export function appendLatticeNode(lattice: DecisionLattice, input: LatticeNodeIn
     parentHashes
   };
   const node: LatticeNode = { ...draft, entryHash: hashLatticeNode(draft) };
-  return { ...lattice, entries: [...lattice.entries, node] };
+  const entries = [...lattice.entries, node];
+  return { ...lattice, entries, tipHash: node.entryHash, count: entries.length };
 }
 
-export function verifyDecisionLattice(entries: readonly LatticeNode[], genesis = LATTICE_GENESIS): LatticeVerifyResult {
+export function latticeManifest(lattice: DecisionLattice): LatticeManifest {
+  return {
+    genesis: lattice.genesis,
+    tipHash: lattice.entries.at(-1)?.entryHash ?? lattice.genesis,
+    count: lattice.entries.length
+  };
+}
+
+export function verifyDecisionLattice(
+  entries: readonly LatticeNode[],
+  genesis = LATTICE_GENESIS,
+  options?: LatticeVerifyOptions
+): LatticeVerifyResult {
+  const tipHash = entries.at(-1)?.entryHash ?? genesis;
+  const count = entries.length;
+  if (options?.expectedCount != null && options.expectedCount !== count) {
+    return { valid: false, checkedCount: 0, brokenAtSeq: count || null, reason: "truncated or unexpected lattice count", tipHash, count };
+  }
+  if (options?.expectedTipHash && options.expectedTipHash !== tipHash) {
+    return { valid: false, checkedCount: 0, brokenAtSeq: count || null, reason: "truncated or unexpected lattice tip", tipHash, count };
+  }
   let prev = genesis;
   const seen = new Set<string>([genesis]);
   for (let index = 0; index < entries.length; index += 1) {
     const node = entries[index]!;
     const expectedSeq = index + 1;
+    if (!(LATTICE_DOMAINS as readonly string[]).includes(node.domain)) {
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "unknown domain", tipHash, count };
+    }
+    if (!Array.isArray(node.originalOptions) || node.originalOptions.length === 0) {
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "empty originalOptions", tipHash, count };
+    }
+    if (!node.originalOptions.some((option) => option.id === node.chosenOptionId)) {
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "chosenOptionId not in originalOptions", tipHash, count };
+    }
     if (node.seq !== expectedSeq) {
-      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "reordered or missing sequence" };
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "reordered or missing sequence", tipHash, count };
     }
     if (node.prevHash !== prev) {
-      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "broken prevHash chain" };
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "broken prevHash chain", tipHash, count };
     }
     for (const parent of node.parentHashes) {
       if (!seen.has(parent)) {
-        return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "broken parent link" };
+        return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "broken parent link", tipHash, count };
       }
     }
     const expected = hashLatticeNode({
@@ -172,12 +232,12 @@ export function verifyDecisionLattice(entries: readonly LatticeNode[], genesis =
       parentHashes: node.parentHashes
     });
     if (expected !== node.entryHash) {
-      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "mutated option, choice, or payload" };
+      return { valid: false, checkedCount: index, brokenAtSeq: node.seq, reason: "mutated option, choice, or payload", tipHash, count };
     }
     seen.add(node.entryHash);
     prev = node.entryHash;
   }
-  return { valid: true, checkedCount: entries.length, brokenAtSeq: null, reason: null };
+  return { valid: true, checkedCount: entries.length, brokenAtSeq: null, reason: null, tipHash, count };
 }
 
 export function latticeTip(lattice: DecisionLattice): string {

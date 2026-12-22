@@ -8,6 +8,12 @@ $Root = if ($env:TRADES_RUNTIME_HOME) { $env:TRADES_RUNTIME_HOME } else { Join-P
 Write-Host "Trades-Runtime installer"
 Write-Host "live_backends false. pilot_started false. Local desk only."
 
+$originOk = $Origin -like "https://*" -or $Origin -eq "http://127.0.0.1" -or $Origin -like "http://127.0.0.1:*" -or $Origin -eq "http://localhost" -or $Origin -like "http://localhost:*"
+if (-not $originOk) {
+  Write-Host "TRADES_RUNTIME_ORIGIN must be https:// (http://127.0.0.1 or http://localhost only for local testing)."
+  exit 1
+}
+
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
   Write-Host "Node.js 20 or newer is required. Install Node, then re-run this script."
@@ -20,6 +26,14 @@ Set-Location $Root
 if (-not (Test-Path "package.json")) {
   Write-Host "Downloading the optional pack from $Origin/download"
   Invoke-WebRequest -Uri "$Origin/download" -OutFile "trades-runtime.tgz"
+  Invoke-WebRequest -Uri "$Origin/download.sha256" -OutFile "trades-runtime.tgz.sha256"
+  $Expected = ((Get-Content "trades-runtime.tgz.sha256" -Raw).Trim() -split "\s+")[0].ToLower()
+  $Actual = (Get-FileHash "trades-runtime.tgz" -Algorithm SHA256).Hash.ToLower()
+  if (-not $Expected -or $Expected -ne $Actual) {
+    Write-Host "SHA-256 mismatch for trades-runtime.tgz. Refusing to extract."
+    exit 1
+  }
+  Write-Host "SHA-256 verified: $Actual"
   tar -xzf trades-runtime.tgz
   if (Test-Path "package") {
     Copy-Item -Path "package\*" -Destination $Root -Recurse -Force
@@ -31,7 +45,12 @@ if (-not (Test-Path "package.json")) {
   exit 1
 }
 
-npm install
+if (-not (Test-Path "package-lock.json")) {
+  Write-Host "package-lock.json is required for npm ci."
+  exit 1
+}
+
+npm ci --ignore-scripts
 
 $ollama = Get-Command ollama -ErrorAction SilentlyContinue
 if ($ollama) {

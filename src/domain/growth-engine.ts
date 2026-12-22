@@ -187,8 +187,8 @@ export interface ShadowProjection {
 export interface ExecuteGateInput {
   localOnly: boolean;
   publicWorker: boolean;
-  approvalToken?: string | null;
-  approvalFlag?: boolean;
+  /** True only after a constant-time token check on a local POST. GET query tokens are ignored. */
+  approvalValidated?: boolean;
   maxDailySpendUsd?: number | null;
   budgetUsd: number;
 }
@@ -623,11 +623,11 @@ export function suggestSeasonalPromos(topSold: readonly TopSoldItem[], season: S
 
 export function capacityPace(history: ShopGrowthHistory): { pace: PaceAdvice; reason: string } {
   const shop = sanitizeHistory(history);
-  if (shop.bookedOut || shop.truckUtilization >= 0.9) {
-    return { pace: "throttle_down", reason: "Trucks are booked out or utilization is at least 90%. Hold new demand until capacity opens." };
+  if (shop.bookedOut || shop.truckUtilization >= 0.85) {
+    return { pace: "throttle_down", reason: "Trucks are booked out or utilization is at least 85%. Hold new demand until capacity opens." };
   }
-  if (shop.truckUtilization <= 0.65 || shop.openBays >= 2) {
-    return { pace: "ramp_up", reason: "Bays are open and truck utilization is at or below 65%. Demand can ramp." };
+  if (shop.truckUtilization <= 0.65 && shop.openBays >= 1) {
+    return { pace: "ramp_up", reason: "At least one bay is open and truck utilization is at or below 65%. Demand can ramp." };
   }
   return { pace: "hold", reason: "Dispatch load is balanced. Keep the current spend." };
 }
@@ -686,12 +686,11 @@ export function evaluateExecuteGate(input: ExecuteGateInput): ExecuteGateDecisio
       maxDailySpendUsd: Number.isFinite(cap) ? cap : null
     };
   }
-  const approved = Boolean(input.approvalFlag) || (typeof input.approvalToken === "string" && input.approvalToken.trim().length >= 8);
-  if (!approved) {
+  if (!input.approvalValidated) {
     return {
       executed: false,
       writeBack: "refused",
-      reason: "Execute stays off until a local approval token or flag is provided.",
+      reason: "Execute stays off until a local POST validates the desk operator token or stored approval secret.",
       maxDailySpendUsd: Number.isFinite(cap) ? cap : null
     };
   }
@@ -1054,8 +1053,7 @@ export function buildGrowthBoard(options?: {
   const execute = evaluateExecuteGate({
     localOnly: options?.execute?.localOnly ?? false,
     publicWorker: options?.execute?.publicWorker ?? true,
-    approvalToken: options?.execute?.approvalToken,
-    approvalFlag: options?.execute?.approvalFlag,
+    approvalValidated: options?.execute?.approvalValidated === true,
     maxDailySpendUsd: options?.execute?.maxDailySpendUsd,
     budgetUsd: shadow.budgetUsd
   });

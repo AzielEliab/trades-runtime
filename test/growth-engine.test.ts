@@ -58,19 +58,21 @@ describe("growth engine", () => {
     expect(shadow.roi).not.toBeNull();
     expect(capacityPace({ closeRate: 0.4, avgTicket: 300, truckUtilization: 0.5, openBays: 3, bookedOut: false }).pace).toBe("ramp_up");
     expect(capacityPace({ closeRate: 0.4, avgTicket: 300, truckUtilization: 0.75, openBays: 1, bookedOut: false }).pace).toBe("hold");
+    expect(capacityPace({ closeRate: 0.4, avgTicket: 300, truckUtilization: 0.75, openBays: 2, bookedOut: false }).pace).toBe("hold");
+    expect(capacityPace({ closeRate: 0.4, avgTicket: 300, truckUtilization: 0.86, openBays: 0, bookedOut: false }).pace).toBe("throttle_down");
     expect(capacityPace({ closeRate: 0.4, avgTicket: 300, truckUtilization: 0.95, openBays: 0, bookedOut: true }).pace).toBe("throttle_down");
   });
 
   it("refuses execute without local approval and spend cap, and never executes as a public worker", () => {
-    expect(evaluateExecuteGate({ localOnly: false, publicWorker: true, budgetUsd: 100, approvalFlag: true, maxDailySpendUsd: 500 }).executed).toBe(false);
+    expect(evaluateExecuteGate({ localOnly: false, publicWorker: true, budgetUsd: 100, approvalValidated: true, maxDailySpendUsd: 500 }).executed).toBe(false);
     expect(evaluateExecuteGate({ localOnly: true, publicWorker: false, budgetUsd: 100 }).writeBack).toBe("refused");
-    expect(evaluateExecuteGate({ localOnly: true, publicWorker: false, budgetUsd: 100, approvalFlag: true }).executed).toBe(false);
-    expect(evaluateExecuteGate({ localOnly: true, publicWorker: false, budgetUsd: 100, approvalFlag: true, maxDailySpendUsd: 50 }).executed).toBe(false);
+    expect(evaluateExecuteGate({ localOnly: true, publicWorker: false, budgetUsd: 100, approvalValidated: false }).executed).toBe(false);
+    expect(evaluateExecuteGate({ localOnly: true, publicWorker: false, budgetUsd: 100, approvalValidated: true, maxDailySpendUsd: 50 }).executed).toBe(false);
     const approved = evaluateExecuteGate({
       localOnly: true,
       publicWorker: false,
       budgetUsd: 100,
-      approvalToken: "local-ok-token",
+      approvalValidated: true,
       maxDailySpendUsd: 200
     });
     expect(approved.executed).toBe(true);

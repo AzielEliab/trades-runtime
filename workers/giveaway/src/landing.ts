@@ -375,6 +375,11 @@ npx tsx src/cli.ts health</pre>
       <div class="copy-line">
         <code>irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</code>
       </div>
+      <p>Download and inspect first:</p>
+      <pre>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh -o install.sh
+less install.sh
+sh install.sh
+curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/download.sha256</pre>
       <p>
         <a href="/install.sh">/install.sh</a> ·
         <a href="/install.ps1">/install.ps1</a> ·
@@ -462,7 +467,12 @@ npx tsx src/cli.ts desk</pre>
       <h2>One-Click Install</h2>
       <pre>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh | sh
 irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</pre>
-      <p><a href="/install.sh">/install.sh</a> · <a href="/install.ps1">/install.ps1</a></p>
+      <p>Download and inspect first:</p>
+      <pre>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh -o install.sh
+less install.sh
+sh install.sh
+curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/download.sha256</pre>
+      <p><a href="/install.sh">/install.sh</a> · <a href="/install.ps1">/install.ps1</a> · <a href="/download.sha256">/download.sha256</a></p>
     </section>
     ${renderOpsApp()}
     <p><a class="btn" href="/#workspace">Use on Worker</a></p>
@@ -605,6 +615,13 @@ export function renderConnect(): string {
         <code>irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex</code>
         <button type="button" class="btn" data-copy="irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 | iex">Copy Windows one-liner</button>
       </div>
+      <p>Download and inspect first:</p>
+      <pre>curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/install.sh -o install.sh
+less install.sh
+sh install.sh
+irm ${escapeHtml(PUBLIC_ORIGIN)}/install.ps1 -OutFile install.ps1
+Get-Content .\\install.ps1
+curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/download.sha256</pre>
       <p>Double-click launchers: <code>Start-TradesRuntime.command</code> and <code>Start-TradesRuntime.bat</code>. Docker: <code>docker compose up --build</code>. Optional Ollama: <code>docker compose --profile ollama up --build</code>.</p>
       <p>Cursor: <a href="/install/cursor.json">/install/cursor.json</a>. Claude Desktop: <a href="/install/claude-desktop.json">/install/claude-desktop.json</a>.</p>
     </div>

@@ -4,14 +4,35 @@
  */
 
 function canonicalJson(value: unknown): string {
+  if (value === undefined) {
+    throw new Error("canonical JSON rejects undefined");
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
+      throw new Error("canonical JSON rejects non-finite numbers");
+    }
+    return JSON.stringify(value);
+  }
+  if (typeof value === "bigint" || typeof value === "function" || typeof value === "symbol") {
+    throw new Error("canonical JSON rejects non-JSON values");
+  }
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
     return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
   }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new Error("canonical JSON rejects non-plain objects");
+  }
   const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).filter((key) => record[key] !== undefined).sort();
+  const keys = Object.keys(record).sort();
+  for (const key of keys) {
+    if (record[key] === undefined) {
+      throw new Error("canonical JSON rejects undefined values");
+    }
+  }
   return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
 }
 

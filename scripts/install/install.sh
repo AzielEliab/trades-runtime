@@ -10,6 +10,15 @@ ROOT="${TRADES_RUNTIME_HOME:-$HOME/trades-runtime}"
 echo "Trades-Runtime installer"
 echo "live_backends false. pilot_started false. Local desk only."
 
+case "$ORIGIN" in
+  https://*) ;;
+  http://127.0.0.1|http://127.0.0.1:*|http://localhost|http://localhost:*) ;;
+  *)
+    echo "TRADES_RUNTIME_ORIGIN must be https:// (http://127.0.0.1 or http://localhost only for local testing)."
+    exit 1
+    ;;
+esac
+
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js 20 or newer is required. Install Node, then re-run this script."
   exit 1
@@ -24,9 +33,27 @@ fi
 mkdir -p "$ROOT"
 cd "$ROOT"
 
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    node -e "const fs=require('fs'); const c=require('crypto'); process.stdout.write(c.createHash('sha256').update(fs.readFileSync(process.argv[1])).digest('hex'))" "$1"
+  fi
+}
+
 if [ ! -f package.json ]; then
   echo "Downloading the optional pack from $ORIGIN/download"
   curl -fsSL "$ORIGIN/download" -o trades-runtime.tgz
+  curl -fsSL "$ORIGIN/download.sha256" -o trades-runtime.tgz.sha256
+  EXPECTED=$(awk '{print $1}' trades-runtime.tgz.sha256 | tr 'A-F' 'a-f')
+  ACTUAL=$(sha256_file trades-runtime.tgz | tr 'A-F' 'a-f')
+  if [ -z "$EXPECTED" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
+    echo "SHA-256 mismatch for trades-runtime.tgz. Refusing to extract."
+    exit 1
+  fi
+  echo "SHA-256 verified: $ACTUAL"
   tar -xzf trades-runtime.tgz
   if [ -d package ]; then
     cp -R package/. .
@@ -38,7 +65,12 @@ if [ ! -f package.json ]; then
   exit 1
 fi
 
-npm install
+if [ ! -f package-lock.json ]; then
+  echo "package-lock.json is required for npm ci."
+  exit 1
+fi
+
+npm ci --ignore-scripts
 
 if command -v ollama >/dev/null 2>&1; then
   echo "Ollama is installed."

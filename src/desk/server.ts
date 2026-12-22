@@ -165,6 +165,36 @@ function isLoopbackPeer(req: IncomingMessage): boolean {
   return host === "127.0.0.1" || host === "::1" || host === "localhost";
 }
 
+function requestHostName(req: IncomingMessage): string {
+  return String(req.headers.host ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "")
+    .replace(/^\[|\]$/g, "");
+}
+
+function isTrustedDeskPeer(req: IncomingMessage): boolean {
+  if (isLoopbackPeer(req)) return true;
+  if (process.env.TRADES_RUNTIME_DOCKER !== "1") return false;
+  const host = requestHostName(req);
+  return host === "127.0.0.1" || host === "localhost" || host === "::1";
+}
+
+function allowedDeskOrigin(origin: string, port: number): boolean {
+  return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
+}
+
+function readApprovalSecret(): string | null {
+  const fromEnv = process.env.TRADES_RUNTIME_APPROVAL_SECRET;
+  return typeof fromEnv === "string" && fromEnv.length >= 8 ? fromEnv : null;
+}
+
+function approvalTokenAccepted(given: unknown, deskToken: string): boolean {
+  if (tokenMatches(deskToken, given)) return true;
+  const secret = readApprovalSecret();
+  return secret != null && tokenMatches(secret, given);
+}
+
 function snapshotFor(options: DeskSnapshotOptions, requestUrl: URL, req?: IncomingMessage): OperatorSnapshot {
   return buildOperatorSnapshot({
     ...options,
@@ -838,13 +868,32 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/api/ollama/advise" && req.method === "POST") {
-      if (!isLoopbackPeer(req) && process.env.TRADES_RUNTIME_DOCKER !== "1") {
+      if (!isTrustedDeskPeer(req)) {
         send(res, 403, JSON.stringify({ error: "loopback only" }), json);
+        return;
+      }
+      const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+      const originOk = origin ? allowedDeskOrigin(origin, boundPort) : false;
+      const tokenOk = tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
+      if (!originOk && !tokenOk) {
+        send(res, 403, JSON.stringify({ error: "valid Origin or desk token required" }), json);
+        return;
+      }
+      if (origin && !originOk) {
+        send(res, 403, JSON.stringify({ error: "cross-origin request refused" }), json);
         return;
       }
       readBody(req, 8192)
         .then(async (raw) => {
-          const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+          let body: Record<string, unknown> = {};
+          if (raw) {
+            try {
+              body = JSON.parse(raw) as Record<string, unknown>;
+            } catch {
+              send(res, 400, JSON.stringify({ error: "Invalid JSON body", liveOllama: false }), json);
+              return;
+            }
+          }
           const growth = buildGrowthBoard({
             dataLabel: "local-shop",
             execute: { localOnly: true, publicWorker: false, budgetUsd: 450 },
@@ -856,16 +905,62 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
             model: typeof body.model === "string" ? body.model : process.env.OLLAMA_MODEL,
             baseUrl: typeof body.baseUrl === "string" ? body.baseUrl : process.env.OLLAMA_BASE_URL,
             snapshot: snapshotFromGrowth(growth)
-          }, { dataLabel: "local-shop" });
+          }, { dataLabel: "local-shop", allowDockerService: process.env.TRADES_RUNTIME_DOCKER === "1" });
           send(res, 200, JSON.stringify(result), json);
         })
-        .catch((error: unknown) => {
-          send(res, 400, JSON.stringify({ error: error instanceof Error ? error.message : String(error), liveOllama: false }), json);
+        .catch(() => {
+          send(res, 400, JSON.stringify({ error: "Invalid JSON body", liveOllama: false }), json);
+        });
+      return;
+    }
+    if ((url.pathname === "/api/growth/execute" || url.pathname === "/api/growth/execute.json") && req.method === "POST") {
+      if (!isTrustedDeskPeer(req) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+        send(res, 403, JSON.stringify({ error: "loopback or desk token required", executed: false }), json);
+        return;
+      }
+      readBody(req, 8192)
+        .then((raw) => {
+          let body: Record<string, unknown> = {};
+          if (raw) {
+            try {
+              body = JSON.parse(raw) as Record<string, unknown>;
+            } catch {
+              send(res, 400, JSON.stringify({ error: "Invalid JSON body", executed: false }), json);
+              return;
+            }
+          }
+          const headerToken = req.headers["x-trades-desk-token"];
+          const bodyToken = typeof body.approvalToken === "string" ? body.approvalToken : "";
+          const approved = approvalTokenAccepted(headerToken, deskToken) || approvalTokenAccepted(bodyToken, deskToken);
+          if (!approved) {
+            send(res, 403, JSON.stringify({ error: "approval token missing or wrong", executed: false }), json);
+            return;
+          }
+          const board = buildGrowthBoard({
+            season: parseSeason(body.season, "winter"),
+            dataLabel: "local-shop",
+            adPerformanceLogs: localAdPerformanceLogs(cwd, instanceId),
+            execute: {
+              localOnly: true,
+              publicWorker: false,
+              approvalValidated: true,
+              maxDailySpendUsd: body.maxDailySpendUsd == null ? null : Number(body.maxDailySpendUsd),
+              budgetUsd: 450
+            }
+          });
+          send(res, 200, JSON.stringify(board), json);
+        })
+        .catch(() => {
+          send(res, 400, JSON.stringify({ error: "Invalid JSON body", executed: false }), json);
         });
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
       send(res, 405, JSON.stringify({ error: "method not allowed", write: false }), "application/json; charset=utf-8");
+      return;
+    }
+    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+      send(res, 403, JSON.stringify({ error: "loopback or desk token required" }), json);
       return;
     }
     if (url.pathname === "/api/growth" || url.pathname === "/api/growth.json") {
@@ -877,19 +972,19 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         execute: {
           localOnly: true,
           publicWorker: false,
-          approvalToken: url.searchParams.get("approvalToken"),
-          approvalFlag: url.searchParams.get("approvalFlag") === "true",
-          maxDailySpendUsd: url.searchParams.get("maxDailySpendUsd") ? Number(url.searchParams.get("maxDailySpendUsd")) : null,
+          approvalValidated: false,
+          maxDailySpendUsd: null,
           budgetUsd: 450
         }
       });
-      send(res, 200, JSON.stringify(board), json);
+      send(res, 200, JSON.stringify({ ...board, execute: { ...board.execute, executed: false } }), json);
       return;
     }
     if (url.pathname === "/api/ollama/status") {
       readOllamaStatus({
         baseUrl: process.env.OLLAMA_BASE_URL,
-        model: process.env.OLLAMA_MODEL
+        model: process.env.OLLAMA_MODEL,
+        allowDockerService: process.env.TRADES_RUNTIME_DOCKER === "1"
       }).then((status) => send(res, 200, JSON.stringify(status), json)).catch(() => {
         send(res, 200, JSON.stringify({ liveOllama: false, localOnly: true, reachable: false }), json);
       });
@@ -907,14 +1002,20 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         model: process.env.OLLAMA_MODEL,
         baseUrl: process.env.OLLAMA_BASE_URL,
         snapshot: snapshotFromGrowth(growth)
-      }, { dataLabel: "local-shop" }).then((result) => send(res, 200, JSON.stringify(result), json)).catch(() => {
+      }, { dataLabel: "local-shop", allowDockerService: process.env.TRADES_RUNTIME_DOCKER === "1" }).then((result) => send(res, 200, JSON.stringify(result), json)).catch(() => {
         send(res, 200, JSON.stringify({ liveOllama: false, fallback: true, localOnly: true }), json);
       });
       return;
     }
     if (url.pathname === "/api/client-map-5d" || url.pathname === "/api/client-map-5d.json") {
+      const seasonParam = url.searchParams.get("season");
+      const season = parseMapSeason(seasonParam ?? "all");
+      if (season == null) {
+        send(res, 400, JSON.stringify({ error: "unknown season", season: seasonParam, rejected: true }), json);
+        return;
+      }
       const board = buildClientMap5d({
-        season: parseMapSeason(url.searchParams.get("season") ?? "all"),
+        season,
         metric: parseMapMetric(url.searchParams.get("metric")),
         trade: url.searchParams.get("trade") ?? "all",
         dataLabel: "local-shop"
@@ -927,7 +1028,11 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/api/decision-lattice/verify") {
-      send(res, 200, JSON.stringify(verifyDecisionLattice(PUBLIC_LATTICE_SAMPLE.lattice.entries, PUBLIC_LATTICE_SAMPLE.lattice.genesis)), json);
+      send(res, 200, JSON.stringify(verifyDecisionLattice(
+        PUBLIC_LATTICE_SAMPLE.lattice.entries,
+        PUBLIC_LATTICE_SAMPLE.lattice.genesis,
+        { expectedTipHash: PUBLIC_LATTICE_SAMPLE.lattice.tipHash, expectedCount: PUBLIC_LATTICE_SAMPLE.lattice.count }
+      )), json);
       return;
     }
     const moduleRoute = MODULE_READ_TOOLS.find((tool) => url.pathname === tool.route || url.pathname === `${tool.route}.json`);
@@ -1133,7 +1238,10 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       } catch (error) {
         modulesHtml = `<section class="panel"><p class="quiet">Local modules not shown: ${String(error instanceof Error ? error.message : error).replaceAll("<", "&lt;")}</p></section>`;
       }
-      const page = renderDeskPage(snapshotFor(deskOptions, url, req), { deskToken, modulesHtml });
+      const page = renderDeskPage(snapshotFor(deskOptions, url, req), {
+        deskToken: isTrustedDeskPeer(req) ? deskToken : undefined,
+        modulesHtml
+      });
       if (req.method === "HEAD") {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
         res.end();

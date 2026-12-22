@@ -323,6 +323,11 @@ export function openApiSpec(): Record<string, unknown> {
           description: "Increments downloads once after gzip verify on 200. Failed responses do not increment."
         }
       },
+      "/download.sha256": {
+        get: {
+          summary: "SHA-256 of the bundled release tarball. Does not increment counters."
+        }
+      },
       "/v1/health": { get: { summary: "Health JSON. Does not increment counters." } },
       "/v1/stats": {
         get: {

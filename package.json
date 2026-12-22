@@ -21,7 +21,8 @@
     "README.md",
     "IDENTITY.md",
     "tsconfig.json",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "package-lock.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -128,9 +128,15 @@ export function parseMapMetric(value: unknown): MapMetric {
   return typeof value === "string" && (MAP_METRICS as readonly string[]).includes(value) ? (value as MapMetric) : "client_density";
 }
 
-export function parseMapSeason(value: unknown): MapSeason {
+export function parseMapSeason(value: unknown): MapSeason | null {
+  if (value == null || value === "") return "all";
   if (value === "all" || value === "All Year") return "all";
-  return parseSeason(value, "winter") as MapSeason;
+  if (typeof value === "string" && (SEASONS as readonly string[]).includes(value)) return value as MapSeason;
+  return null;
+}
+
+export function isMapSeason(value: unknown): value is MapSeason {
+  return value === "all" || (typeof value === "string" && (SEASONS as readonly string[]).includes(value));
 }
 
 export function normalizeZip(value: unknown): string | null {
@@ -173,12 +179,16 @@ export function aggregateZipMap(args: {
     const clients = new Map<string, { id: string; label: string; trade: string }>();
     const items = new Map<string, { sku: string; name: string; quantity: number }>();
     let revenue = 0;
-    let tickets = 0;
+    let ticketWeight = 0;
+    let ticketSum = 0;
     const trades = new Set<string>();
     for (const row of rows) {
       clients.set(row.clientId, { id: row.clientId, label: row.clientLabel, trade: row.trade });
+      const qty = Math.max(nonNegativeNumber(row.quantity, 0), 1);
+      const ticket = nonNegativeNumber(row.ticket, 0);
       revenue += finiteNumber(row.revenue, 0);
-      tickets += 1;
+      ticketSum += ticket * qty;
+      ticketWeight += qty;
       trades.add(row.trade);
       const current = items.get(row.itemSku) ?? { sku: row.itemSku, name: row.itemName, quantity: 0 };
       current.quantity += nonNegativeNumber(row.quantity, 0);
@@ -206,10 +216,10 @@ export function aggregateZipMap(args: {
       polygon: cell.polygon,
       clientCount: clients.size,
       revenue: Math.round(revenue * 100) / 100,
-      avgTicket: tickets ? Math.round((revenue / tickets) * 100) / 100 : 0,
+      avgTicket: ticketWeight ? Math.round((ticketSum / ticketWeight) * 100) / 100 : 0,
       topItemVolume: topItems[0]?.quantity ?? 0,
       openCapacityOpportunity: Math.max(0, 4 - clients.size),
-      promoRoi: promo ? Math.round((promo.score / 10) * 100) / 100 : 0,
+      promoRoi: promo && ticketSum > 0 ? Math.round(((revenue - ticketSum) / ticketSum) * 1000) / 1000 : 0,
       topItems,
       clients: [...clients.values()],
       recommendedPromo: promo?.title ?? null,
@@ -229,7 +239,7 @@ export function buildClientMap5d(options?: {
   lattice?: DecisionLattice;
   parentHashes?: string[];
 }): ClientMap5dBoard {
-  const season = options?.season ?? "all";
+  const season = options?.season && isMapSeason(options.season) ? options.season : "all";
   const metric = options?.metric ?? "client_density";
   const trade = options?.trade ?? "all";
   const cells = aggregateZipMap({
@@ -246,14 +256,16 @@ export function buildClientMap5d(options?: {
     domain: "seasonal_promo",
     actor: "client-map-5d",
     input: { season, metric, trade, zips: cells.map((cell) => cell.zip) },
-    originalOptions: cells.map((cell) => ({
-      id: cell.zip,
-      label: `${cell.zip} ${cell.label}`,
-      score: cell.z,
-      metrics: { z: cell.z, clients: cell.clientCount, revenue: cell.revenue },
-      reasons: [`${metric} on ${season}`]
-    })),
-    chosenOptionId: topZip?.zip ?? "none",
+    originalOptions: cells.length
+      ? cells.map((cell) => ({
+          id: cell.zip,
+          label: `${cell.zip} ${cell.label}`,
+          score: cell.z,
+          metrics: { z: cell.z, clients: cell.clientCount, revenue: cell.revenue },
+          reasons: [`${metric} on ${season}`]
+        }))
+      : [{ id: "none", label: "No ZIP", score: 0, metrics: {}, reasons: ["No ZIP cells"] }],
+    chosenOptionId: topZip?.zip ?? cells[0]?.zip ?? "none",
     choice: topZip ? `Inspect ${topZip.zip}` : "No ZIP",
     rationale: [
       "Aggregate shop-supplied clients by ZIP boundary.",
