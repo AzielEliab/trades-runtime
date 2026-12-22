@@ -22,7 +22,8 @@
     "IDENTITY.md",
     "tsconfig.json",
     "vitest.config.ts",
-    "package-lock.json"
+    "package-lock.json",
+    "npm-shrinkwrap.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

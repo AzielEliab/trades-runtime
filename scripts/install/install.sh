@@ -65,8 +65,8 @@ if [ ! -f package.json ]; then
   exit 1
 fi
 
-if [ ! -f package-lock.json ]; then
-  echo "package-lock.json is required for npm ci."
+if [ ! -f npm-shrinkwrap.json ] && [ ! -f package-lock.json ]; then
+  echo "npm-shrinkwrap.json or package-lock.json is required for npm ci."
   exit 1
 fi
 
