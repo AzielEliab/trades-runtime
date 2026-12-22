@@ -9,9 +9,19 @@ describe("local desk expansion routes", () => {
     const cwd = mkdtempSync(join(tmpdir(), "trades-expansion-"));
     const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
     try {
-      const growth = await (await fetch(`${desk.url}api/growth`)).json() as { execute: { executed: boolean }; shadow: { mode: string } };
+      const growth = await (await fetch(`${desk.url}api/growth`)).json() as {
+        execute: { executed: boolean };
+        shadow: { mode: string; projectedLeads: number; costPerBookedJob: number | null };
+        adMonitor: unknown[];
+        channelCalibration: unknown[];
+      };
       expect(growth.shadow.mode).toBe("shadow");
+      expect(growth.shadow.projectedLeads).toBeGreaterThanOrEqual(5);
+      expect(growth.shadow.projectedLeads).toBeLessThanOrEqual(15);
+      expect(growth.shadow.costPerBookedJob).toBeGreaterThan(50);
       expect(growth.execute.executed).toBe(false);
+      expect(growth.adMonitor).toEqual([]);
+      expect(growth.channelCalibration.length).toBe(6);
 
       const status = await (await fetch(`${desk.url}api/ollama/status`)).json() as { localOnly: boolean };
       expect(status.localOnly).toBe(true);

@@ -54,7 +54,8 @@ import { ApprovalGate, ApprovalRefused, type ApprovalDecision } from "../approva
 import { handleLocalMcp } from "../approvals/local-mcp.js";
 import { buildModuleBoards, MODULE_READ_TOOLS } from "../modules/registry.js";
 import { renderModulePanels } from "./modules-render.js";
-import { buildGrowthBoard, parseSeason } from "../domain/growth-engine.js";
+import { buildGrowthBoard, parseAdPerformanceLogs, parseSeason } from "../domain/growth-engine.js";
+import { readModuleFile } from "../modules/common.js";
 import { adviseWithOllama, readOllamaStatus, snapshotFromGrowth, parseOllamaMode } from "../domain/ollama-advisor.js";
 import { buildClientMap5d, parseMapMetric, parseMapSeason } from "../domain/client-map-5d.js";
 import { PUBLIC_LATTICE_SAMPLE } from "../domain/ops-expansion-sample.js";
@@ -103,6 +104,11 @@ function operatorGuard(req: IncomingMessage, deskToken: string, port: () => numb
   }
   if (!tokenMatches(deskToken, req.headers["x-trades-desk-token"])) return "desk operator token missing or wrong";
   return null;
+}
+
+function localAdPerformanceLogs(cwd: string, instanceId: string) {
+  const file = readModuleFile(cwd, instanceId, "ad-performance");
+  return file.present ? parseAdPerformanceLogs(file.data) : [];
 }
 
 function permissionsView(cwd: string, instanceId: string) {
@@ -839,7 +845,11 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       readBody(req, 8192)
         .then(async (raw) => {
           const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-          const growth = buildGrowthBoard({ dataLabel: "local-shop", execute: { localOnly: true, publicWorker: false, budgetUsd: 450 } });
+          const growth = buildGrowthBoard({
+            dataLabel: "local-shop",
+            execute: { localOnly: true, publicWorker: false, budgetUsd: 450 },
+            adPerformanceLogs: localAdPerformanceLogs(cwd, instanceId)
+          });
           const result = await adviseWithOllama({
             mode: parseOllamaMode(body.mode),
             question: typeof body.question === "string" ? body.question : undefined,
@@ -863,6 +873,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       const board = buildGrowthBoard({
         season,
         dataLabel: "local-shop",
+        adPerformanceLogs: localAdPerformanceLogs(cwd, instanceId),
         execute: {
           localOnly: true,
           publicWorker: false,
@@ -885,7 +896,11 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/api/ollama/advise") {
-      const growth = buildGrowthBoard({ season: "winter", dataLabel: "local-shop" });
+      const growth = buildGrowthBoard({
+        season: "winter",
+        dataLabel: "local-shop",
+        adPerformanceLogs: localAdPerformanceLogs(cwd, instanceId)
+      });
       adviseWithOllama({
         mode: parseOllamaMode(url.searchParams.get("mode")),
         question: url.searchParams.get("q") ?? undefined,

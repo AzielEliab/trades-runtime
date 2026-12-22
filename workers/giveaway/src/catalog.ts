@@ -375,7 +375,7 @@ export function openApiSpec(): Record<string, unknown> {
       "/api/ops/eta.json": { get: { summary: "Sample office ETA clocks. Not a live vehicle track." } },
       "/api/ops/revenue.json": { get: { summary: "Sample daily through annual revenue goals." } },
       "/api/ops/tethers.json": { get: { summary: "Field tethers and distributor peers, including Jobber, HomePro, ServiceTitan, Bluon, and Fieldpiece." } },
-      "/api/ops/growth.json": { get: { summary: "Sample top-sold items, seasonal promos, and shadow campaign projections. executed false." } },
+      "/api/ops/growth.json": { get: { summary: "Sample top-sold items, seasonal promos, shadow campaign projections, ad monitor, and channel calibration. executed false." } },
       "/api/ops/ollama.json": { get: { summary: "Sample Ollama advisor preview. liveOllama false. localOnly true." } },
       "/api/ops/client-map-5d.json": { get: { summary: "Sample 5D Map by Chicago-area 606xx ZIP boundaries. modifiesAzielRuntime false." } },
       "/api/ops/lattice.json": { get: { summary: "Sample SHA-256 decision lattice and verify result." } },

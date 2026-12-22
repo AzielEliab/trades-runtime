@@ -115,7 +115,48 @@ export function buildPublicLatticeSample(): LatticeSample {
     rationale: ["Rank top-sold items.", "Tie the winter play to those items.", "Link the ZIP map node as a parent."],
     parentHashes: mapHash ? [mapHash] : []
   });
-  const promoHash = lattice.entries.at(-1)!.entryHash;
+  for (const row of growthBoard.channelCalibration) {
+    if (row.calibrationSource === "prior_only") continue;
+    lattice = appendLatticeNode(lattice, {
+      timestampIso: SAMPLE_AS_OF,
+      domain: "ad_calibration",
+      actor: "growth-engine",
+      input: row,
+      originalOptions: [
+        {
+          id: "baseline_prior",
+          label: "Baseline prior",
+          score: 0,
+          metrics: { cplUsd: row.baselineCplUsd, closeRate: row.baselineCloseRate },
+          reasons: [row.priorNote]
+        },
+        {
+          id: "shop_observed_raw",
+          label: "Shop observed raw",
+          score: row.calibrationSource === "shop_observed" ? 1 : 0,
+          metrics: { cplUsd: row.observedCplUsd, closeRate: row.observedCloseRate, observedLeads: row.observedLeads },
+          reasons: [`Raw shop CPL ${row.observedCplUsd ?? "n/a"} from ${row.observedLeads} leads.`]
+        },
+        {
+          id: "blended_calibrated",
+          label: "Blended calibrated",
+          score: 1,
+          metrics: { cplUsd: row.calibratedCplUsd, closeRate: row.calibratedCloseRate, shrinkageWeight: row.shrinkageWeight },
+          reasons: [`Shrinkage weight ${row.shrinkageWeight} with priorLeadWeight ${row.priorLeadWeight}.`]
+        }
+      ],
+      chosenOptionId: "blended_calibrated",
+      choice: `${row.channel} calibrated CPL $${row.calibratedCplUsd} close ${row.calibratedCloseRate} (${row.calibrationSource})`,
+      rationale: [
+        `Observed ${row.observedLeads} leads across ${row.observedCampaigns} campaigns.`,
+        `Shrinkage weight = ${row.observedLeads} / (${row.observedLeads} + ${row.priorLeadWeight}) = ${row.shrinkageWeight}.`,
+        `calibrationSource ${row.calibrationSource}. CPL drift ${row.cplDriftPct}%.`,
+        "Calibrated rates feed later shadow counterfactuals. Recommendations stay advisory."
+      ],
+      parentHashes: [lattice.entries.at(-1)!.entryHash]
+    });
+  }
+  const calibrationHash = lattice.entries.at(-1)!.entryHash;
   lattice = appendLatticeNode(lattice, {
     timestampIso: SAMPLE_AS_OF,
     domain: "growth_shadow",
@@ -128,8 +169,8 @@ export function buildPublicLatticeSample(): LatticeSample {
     ],
     chosenOptionId: growthBoard.shadow.pace,
     choice: `Shadow ROI ${growthBoard.shadow.roi ?? "n/a"}`,
-    rationale: ["Shadow projections stay speculative.", "Capacity pace uses truck utilization.", "executed remains false."],
-    parentHashes: [promoHash]
+    rationale: ["Shadow projections stay speculative.", "Leads use calibrated channel CPL.", "executed remains false."],
+    parentHashes: [calibrationHash]
   });
   const shadowHash = lattice.entries.at(-1)!.entryHash;
   lattice = appendLatticeNode(lattice, {

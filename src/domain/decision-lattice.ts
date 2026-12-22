@@ -10,6 +10,7 @@ export const LATTICE_DOMAINS = [
   "gps_dispatch",
   "growth_shadow",
   "growth_execute",
+  "ad_calibration",
   "seasonal_promo",
   "inventory_transfer",
   "ollama_advisor",

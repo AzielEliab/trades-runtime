@@ -22,6 +22,11 @@ export const OPS_EXPANSION_CSS = `
     .map5d { width: 100%; max-width: 720px; background: #0d0f0c; border: 1px solid var(--line); border-radius: 12px; }
     .lattice-badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--good); color: var(--good); }
     .lattice-badge.bad { border-color: #c45b4a; color: #e0a090; }
+    .health-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); }
+    .health-badge.outperforming { border-color: var(--good); color: var(--good); }
+    .health-badge.on_target { border-color: var(--accent); color: var(--accent); }
+    .health-badge.underperforming { border-color: #c45b4a; color: #e0a090; }
+    .health-badge.insufficient_data { color: var(--quiet, #b7b1a6); }
     .trace-card { border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem; margin: 0.5rem 0; background: var(--bg-inset); }
     .simple-only { display: none; }
     #ops[data-ui-mode="simple"] .simple-only { display: flex; }
@@ -88,6 +93,8 @@ export function renderOpsExpansionPanels(): string {
   const promoCards = growth.promotions.map((promo) => `<article class="goal" data-ops-row data-trade="${esc(promo.trade)}" data-search="${esc(promo.title.toLowerCase())}"><p class="kicker">${esc(promo.season)} · ${esc(promo.trade)}</p><h3>${esc(promo.title)}</h3><p>${esc(promo.offer)}</p><p class="quiet">${esc(promo.reason)}</p></article>`).join("");
   const zipButtons = map.cells.map((cell) => `<button type="button" class="zip-cell" data-zip="${esc(cell.zip)}" data-z="${esc(cell.z)}">${esc(cell.zip)} ${esc(cell.label)}</button>`).join("");
   const traces = lattice.lattice.entries.map((node) => `<details class="trace-card" data-lattice-domain="${esc(node.domain)}"><summary>seq ${esc(node.seq)} · ${esc(node.domain)} · ${esc(node.choice)}</summary><p><strong>Choice:</strong> ${esc(node.chosenOptionId)} — ${esc(node.choice)}</p><p><strong>Original options:</strong></p><ul>${node.originalOptions.map((option) => `<li>${esc(option.id)} · ${esc(option.label)} · score ${esc(option.score)} · ${esc(option.reasons.join("; "))}</li>`).join("")}</ul><p><strong>Rationale:</strong> ${esc(node.rationale.join(" "))}</p><p class="quiet">prev ${esc(node.prevHash.slice(0, 12))} · entry ${esc(node.entryHash.slice(0, 12))} · parents ${esc(node.parentHashes.map((hash) => hash.slice(0, 12)).join(", ") || "none")}</p></details>`).join("");
+  const calibrationRows = growth.channelCalibration.map((row) => `<tr data-ops-row data-search="${esc(row.channel)}"><td>${esc(row.channel)}</td><td>${esc(row.calibrationSource)}</td><td>${esc(row.observedLeads)}</td><td>${esc(money(row.baselineCplUsd))}</td><td>${esc(row.observedCplUsd == null ? "n/a" : money(row.observedCplUsd))}</td><td>${esc(money(row.calibratedCplUsd))}</td><td>${esc(row.cplDriftPct)}%</td><td>${esc(row.calibratedCloseRate)}</td></tr>`).join("");
+  const monitorRows = growth.adMonitor.map((row) => `<tr data-ops-row data-search="${esc(`${row.campaignId} ${row.channel} ${row.status}`.toLowerCase())}"><td>${esc(row.name)}</td><td>${esc(row.channel)}</td><td>${esc(row.actualCplUsd == null ? "n/a" : money(row.actualCplUsd))}</td><td>${esc(row.actualCostPerBookedJobUsd == null ? "n/a" : money(row.actualCostPerBookedJobUsd))}</td><td>${esc(row.actualRoas ?? "n/a")}</td><td><span class="health-badge ${esc(row.status)}">${esc(row.status)}</span></td><td>${esc(row.recommendedAction)}</td></tr>`).join("");
   return `<div role="tabpanel" id="ops-panel-growth" aria-labelledby="ops-tab-growth" data-ops-panel="growth" hidden>
       <h2>Goals &amp; Growth</h2>
       <p class="ops-banner"><strong>${esc(growth.banner)}</strong> Shadow mode only on this Worker. executed false. writeBack refused.</p>
@@ -97,8 +104,14 @@ export function renderOpsExpansionPanels(): string {
       <label>Season <select id="growth-season"><option value="spring">Spring</option><option value="summer">Summer</option><option value="fall">Fall</option><option value="winter" selected>Winter</option></select></label>
       <div class="goal-grid" id="growth-promos">${promoCards}</div>
       <h3>Shadow counterfactual</h3>
-      <p>Channel ${esc(growth.shadow.channel)} · budget ${esc(money(growth.shadow.budgetUsd))} · leads ${esc(growth.shadow.projectedLeads)} · booked ${esc(growth.shadow.bookedJobs)} · ROI ${esc(growth.shadow.roi)} · pace ${esc(growth.shadow.pace)}</p>
-      <p class="quiet">${esc(growth.shadow.paceReason)} mode ${esc(growth.shadow.mode)}. speculative true. executed false.</p>
+      <p>Channel ${esc(growth.shadow.channel)} · budget ${esc(money(growth.shadow.budgetUsd))} · CPL ${esc(money(growth.shadow.cplUsd))} · leads ${esc(growth.shadow.projectedLeads)} · booked ${esc(growth.shadow.bookedJobs)} · cost/booked ${esc(growth.shadow.costPerBookedJob == null ? "n/a" : money(growth.shadow.costPerBookedJob))} · ROI ${esc(growth.shadow.roi)} · pace ${esc(growth.shadow.pace)}</p>
+      <p class="quiet">${esc(growth.shadow.paceReason)} mode ${esc(growth.shadow.mode)}. speculative true. executed false. calibration ${esc(growth.shadow.calibrationSource)}. ${esc(growth.priorsNote)}</p>
+      <h3>Ad Performance Monitor</h3>
+      <p class="ops-banner"><strong>Sample Demo Data</strong> on this public Worker. Campaign actions are advisory only and never auto-execute.</p>
+      <div class="table-scroll"><table><thead><tr><th>Campaign</th><th>Channel</th><th>Actual CPL</th><th>Cost / booked</th><th>ROAS</th><th>Health</th><th>Advisory action</th></tr></thead><tbody>${monitorRows}</tbody></table></div>
+      <h3>Channel calibration</h3>
+      <p class="quiet">Baseline HVAC / plumbing / electrical priors versus shop-observed and shrinkage-calibrated CPL. Sample Demo Data.</p>
+      <div class="table-scroll"><table><thead><tr><th>Channel</th><th>Source</th><th>Observed leads</th><th>Baseline CPL</th><th>Observed CPL</th><th>Calibrated CPL</th><th>Drift</th><th>Calibrated close</th></tr></thead><tbody>${calibrationRows}</tbody></table></div>
       <h3>Execute gate</h3>
       <p>${esc(growth.execute.reason)}</p>
       <p class="quiet">Campaign pack is a draft export. This Worker never sends ads, SMS, or vendor writes.</p>
@@ -126,7 +139,7 @@ export function renderOpsExpansionPanels(): string {
     <div role="tabpanel" id="ops-panel-lattice" aria-labelledby="ops-tab-lattice" data-ops-panel="lattice" hidden>
       <h2>Audit Decision Lattice</h2>
       <p><span class="lattice-badge ${lattice.verify.valid ? "" : "bad"}" id="lattice-badge">${esc(lattice.integrityBadge)}</span></p>
-      <label>Domain <select id="lattice-domain"><option value="all">All domains</option><option value="gps_dispatch">GPS dispatch</option><option value="inventory_transfer">Inventory transfer</option><option value="seasonal_promo">Seasonal promo</option><option value="growth_shadow">Growth shadow</option><option value="growth_execute">Growth execute</option><option value="ollama_advisor">Ollama advisor</option><option value="operator_override">Operator override</option></select></label>
+      <label>Domain <select id="lattice-domain"><option value="all">All domains</option><option value="gps_dispatch">GPS dispatch</option><option value="inventory_transfer">Inventory transfer</option><option value="seasonal_promo">Seasonal promo</option><option value="ad_calibration">Ad calibration</option><option value="growth_shadow">Growth shadow</option><option value="growth_execute">Growth execute</option><option value="ollama_advisor">Ollama advisor</option><option value="operator_override">Operator override</option></select></label>
       <div id="lattice-traces">${traces}</div>
     </div>`;
 }

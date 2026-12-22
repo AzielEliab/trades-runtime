@@ -25,7 +25,7 @@ export const LOCAL_MODULES: ReadonlyArray<{ slug: string; summary: string }> = [
   { slug: "gps-dispatch", summary: "Right-tech ranking from shop-supplied trade, certification, truck parts, coordinates, and SLA. Not a live GPS feed." },
   { slug: "eta-clock", summary: "Office ETA countdown: current job remaining plus estimated drive, on_time, tight, or behind." },
   { slug: "revenue-goals", summary: "Daily, weekly, monthly, quarterly, and annual revenue targets versus shop-supplied actuals and elapsed pace." },
-  { slug: "growth-engine", summary: "Top-sold ranking, season-aware promo suggestions, shadow campaign ROI, capacity pacing, and approval-gated local execute." },
+  { slug: "growth-engine", summary: "Top-sold ranking, season-aware promo suggestions, realistic channel CPL priors, ad performance monitor, self-calibration, shadow campaign ROI, and approval-gated local execute." },
   { slug: "ollama-advisor", summary: "Local Ollama advisements grounded in a shop snapshot. Deterministic fallback when Ollama is offline. Public Worker preview only." },
   { slug: "client-map-5d", summary: "5D Map calibrated for trades by ZIP boundaries. 4D base plus trade and dispatch/promo calibration. Does not modify aziel-runtime." },
   { slug: "decision-lattice", summary: "Append-only SHA-256 hash-chain lattice of original options, choices, rationale, and parent links." }

@@ -76,3 +76,4 @@ data/**
 !data/runtime/gps-dispatch.json.example
 !data/runtime/eta-clock.json.example
 !data/runtime/revenue-goals.json.example
+!data/runtime/ad-performance.json.example
