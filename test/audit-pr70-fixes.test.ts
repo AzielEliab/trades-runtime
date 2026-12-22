@@ -160,13 +160,19 @@ describe("PR70 audit fixes", () => {
     expect(INSTALL_SH).toContain("SHA-256 mismatch");
     expect(INSTALL_SH).toContain("npm ci --ignore-scripts");
     expect(INSTALL_SH).toContain("package-lock.json");
+    expect(INSTALL_SH).toContain("npm-shrinkwrap.json");
     expect(INSTALL_SH).toContain("http://127.0.0.1");
     expect(INSTALL_PS1).toContain("download.sha256");
     expect(INSTALL_PS1).toContain("Get-FileHash");
     expect(INSTALL_PS1).toContain("npm ci --ignore-scripts");
+    expect(INSTALL_PS1).toContain("npm-shrinkwrap.json");
+    expect(INSTALL_PS1).toContain("package-lock.json");
     expect(readFileSync("scripts/install/install.sh", "utf8")).toContain("download.sha256");
+    expect(readFileSync("scripts/install/install.sh", "utf8")).toContain("npm-shrinkwrap.json");
     expect(readFileSync("scripts/install/install.ps1", "utf8")).toContain("npm ci --ignore-scripts");
+    expect(readFileSync("scripts/install/install.ps1", "utf8")).toContain("npm-shrinkwrap.json");
     expect(JSON.parse(readFileSync("package.json", "utf8")).files).toContain("package-lock.json");
+    expect(JSON.parse(readFileSync("package.json", "utf8")).files).toContain("npm-shrinkwrap.json");
   });
 
   it("detects lattice truncation and rejects invalid nodes", () => {

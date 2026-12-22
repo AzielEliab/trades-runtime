@@ -45,8 +45,8 @@ if (-not (Test-Path "package.json")) {
   exit 1
 }
 
-if (-not (Test-Path "package-lock.json")) {
-  Write-Host "package-lock.json is required for npm ci."
+if (-not (Test-Path "npm-shrinkwrap.json") -and -not (Test-Path "package-lock.json")) {
+  Write-Host "npm-shrinkwrap.json or package-lock.json is required for npm ci."
   exit 1
 }
 

@@ -38,6 +38,8 @@ describe("audit hardening", () => {
     const installer = await (await hit("/install.sh")).text();
     expect(installer).toContain("download.sha256");
     expect(installer).toContain("npm ci --ignore-scripts");
+    expect(installer).toContain("npm-shrinkwrap.json");
+    expect(installer).toContain("package-lock.json");
     expect(installer).toContain("TRADES_RUNTIME_ORIGIN must be https://");
   });
 
