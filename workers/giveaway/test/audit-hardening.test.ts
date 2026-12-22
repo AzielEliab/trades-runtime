@@ -56,5 +56,8 @@ describe("audit hardening", () => {
     expect(OPS_JS).toContain("updateOllamaPreview");
     expect(OPS_JS).toContain('label.setAttribute("data-zip"');
     expect(OPS_JS).toContain('pointer-events", "none"');
+    expect(OPS_JS).toContain('.goal[data-horizon="');
+    expect(OPS_JS).not.toContain('input.closest("[data-horizon]")');
+    expect(OPS_JS).toContain("ui-mode-pro");
   });
 });

@@ -162,7 +162,8 @@ export const OPS_JS = `(function () {
     try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; }
   }
   function paintGoal(input) {
-    var card = input.closest("[data-horizon]");
+    var horizon = input.getAttribute("data-horizon");
+    var card = horizon ? root.querySelector('.goal[data-horizon="' + horizon + '"]') : null;
     if (!card) return;
     var actual = Number(input.getAttribute("data-actual") || "0");
     var elapsed = Number(input.getAttribute("data-elapsed") || "0");
@@ -172,13 +173,18 @@ export const OPS_JS = `(function () {
     var pct = target <= 0 ? null : Math.round((actual / target) * 1000) / 10;
     var variance = Math.round((actual - target) * 100) / 100;
     var status = target <= 0 ? "no_target" : actual + 0.001 >= expected ? "on_track" : "behind";
+    var barWrap = card.querySelector(".bar");
     var bar = card.querySelector(".bar span");
     if (bar) bar.style.width = Math.max(0, Math.min(100, pct || 0)) + "%";
-    card.querySelector(".bar").classList.toggle("behind", status === "behind");
-    card.querySelector(".goal-pct").textContent = pct === null ? "no target" : pct + "%";
-    card.querySelector(".goal-var").textContent = money(variance);
-    card.querySelector(".goal-pace").textContent = money(expected);
+    if (barWrap) barWrap.classList.toggle("behind", status === "behind");
+    var pctEl = card.querySelector(".goal-pct");
+    var varEl = card.querySelector(".goal-var");
+    var paceEl = card.querySelector(".goal-pace");
+    if (pctEl) pctEl.textContent = pct === null ? "no target" : pct + "%";
+    if (varEl) varEl.textContent = money(variance);
+    if (paceEl) paceEl.textContent = money(expected);
     var statusEl = card.querySelector(".goal-status");
+    if (!statusEl) return;
     statusEl.textContent = status.replace("_", " ");
     statusEl.className = "goal-status status-" + status;
   }
