@@ -110,7 +110,7 @@ const TOOLS = [
   },
   {
     name: "trades_runtime_growth",
-    description: "Sample top-sold ranking, season-aware promo suggestions, and shadow campaign projections. Read-only. executed false. Public Worker never runs ads.",
+    description: "Sample top-sold ranking, season-aware promo suggestions, shadow campaign projections, ad performance monitor, and channel calibration. Read-only. executed false. Public Worker never runs ads.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { ...READ_ONLY_ANNOTATIONS }
   },

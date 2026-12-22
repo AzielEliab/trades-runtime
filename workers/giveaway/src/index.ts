@@ -139,6 +139,43 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
     });
   }
 
+  const readOnlyGet =
+    pathname === "/" ||
+    pathname === "/download" ||
+    pathname === "/download.sha256" ||
+    pathname === "/install.sh" ||
+    pathname === "/install.ps1" ||
+    pathname.startsWith("/api/ops/") ||
+    pathname === "/v1/health" ||
+    pathname === "/v1/stats" ||
+    pathname === "/stats" ||
+    pathname === "/count" ||
+    pathname === "/cite.json" ||
+    pathname === "/suite-card.json" ||
+    pathname === "/llms.txt" ||
+    pathname === "/ai.txt" ||
+    pathname === "/.well-known/ai.txt" ||
+    pathname === "/humans.txt" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/openapi.json" ||
+    pathname === "/connect" ||
+    pathname === "/doors" ||
+    pathname === "/local-desk" ||
+    pathname === "/ops.js" ||
+    pathname === "/home.js" ||
+    pathname === "/connect.js";
+  if (readOnlyGet && request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(JSON.stringify({ error: "method not allowed" }) + "\n", {
+      status: 405,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        Allow: "GET, HEAD",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+
   if (pathname === "/v1/health") {
     const release = await peekRelease(env, request.url);
     return json(healthBody(release.ok, release.bytes));
@@ -217,11 +254,15 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
     return json({ ...PUBLIC_OLLAMA_SAMPLE, banner: OPS_SAMPLE.banner, liveOllama: false, localOnly: true, tenant_data: false });
   }
   if (pathname === "/api/ops/client-map-5d.json") {
-    const season = parseMapSeason(url.searchParams.get("season") ?? "all");
+    const seasonParam = url.searchParams.get("season");
+    const season = parseMapSeason(seasonParam ?? "all");
+    if (seasonParam && season == null) {
+      return json({ error: "unknown season", season: seasonParam, rejected: true }, 400);
+    }
     const metric = parseMapMetric(url.searchParams.get("metric"));
     const trade = url.searchParams.get("trade") ?? "all";
     const board = url.searchParams.toString()
-      ? buildClientMap5d({ season, metric, trade, timestampIso: OPS_SAMPLE.asOf })
+      ? buildClientMap5d({ season: season ?? "all", metric, trade, timestampIso: OPS_SAMPLE.asOf })
       : PUBLIC_MAP_SAMPLE;
     return json({ ...board, banner: OPS_SAMPLE.banner, tenant_data: false });
   }
@@ -263,6 +304,24 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
   if (pathname === "/mcp") {
     const release = await peekRelease(env, request.url);
     return handleMcp(request, kv, release.ok, release.bytes);
+  }
+
+  if (pathname === "/download.sha256") {
+    const filename = env.RELEASE_FILENAME || RELEASE_FILENAME;
+    const bytes = await loadReleaseBytes(env.ASSETS, filename, url.origin);
+    if (!bytes) {
+      return json({ error: "release tarball missing or not a verified gzip", filename }, 503);
+    }
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const sha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    return new Response(`${sha256}  ${filename}\n`, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store"
+      }
+    });
   }
 
   if (pathname === "/download") {

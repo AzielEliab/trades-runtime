@@ -13,16 +13,25 @@ describe("expansion routes", () => {
   it("serves growth, ollama, 5D Map, and lattice samples with honesty flags", async () => {
     const growth = (await (await hit("/api/ops/growth.json")).json()) as {
       tenant_data: boolean;
-      shadow: { mode: string; executed: boolean; speculative: boolean };
+      banner: string;
+      shadow: { mode: string; executed: boolean; speculative: boolean; projectedLeads: number; costPerBookedJob: number | null };
       execute: { executed: boolean; writeBack: string };
       promotions: unknown[];
+      adMonitor: Array<{ status: string; recommendedAction: string }>;
+      channelCalibration: Array<{ channel: string; baselineCplUsd: number; calibratedCplUsd: number; cplDriftPct: number }>;
     };
     expect(growth.tenant_data).toBe(false);
+    expect(growth.banner).toMatch(/Sample Demo Data/);
     expect(growth.shadow.mode).toBe("shadow");
     expect(growth.shadow.executed).toBe(false);
     expect(growth.shadow.speculative).toBe(true);
+    expect(growth.shadow.projectedLeads).toBeGreaterThanOrEqual(5);
+    expect(growth.shadow.projectedLeads).toBeLessThanOrEqual(15);
+    expect(growth.shadow.costPerBookedJob).toBeGreaterThan(50);
     expect(growth.execute.executed).toBe(false);
     expect(growth.promotions.length).toBeGreaterThan(0);
+    expect(growth.adMonitor.length).toBeGreaterThan(0);
+    expect(growth.channelCalibration.some((row) => row.channel === "google_lsa")).toBe(true);
 
     const ollama = (await (await hit("/api/ops/ollama.json")).json()) as { liveOllama: boolean; localOnly: boolean; output: string };
     expect(ollama.liveOllama).toBe(false);
@@ -74,7 +83,11 @@ describe("expansion routes", () => {
     expect(page).toContain("5D Map");
     expect(page).toContain("Quick Setup Wizard");
     expect(page).toContain("One-Click Install");
+    expect(page).toContain("Ad Performance Monitor");
+    expect(page).toContain("Sample Demo Data");
     const ops = renderOpsApp();
+    expect(ops).toContain("Channel calibration");
+    expect(ops).toContain("health-badge");
     expect(ops).not.toMatch(/<script(?![^>]*\bsrc=)/);
     expect(ops).not.toMatch(/\son[a-z]+=/i);
     expect(OPS_JS).toContain("map5d-svg");

@@ -8,6 +8,8 @@ import {
 import { sha256Canonical, sha256Hex } from "../src/core/sha256-hex.js";
 import { createHash } from "node:crypto";
 import { canonicalJson } from "../src/core/hash.js";
+import { buildGrowthBoard, SAMPLE_AD_PERFORMANCE_LOGS } from "../src/domain/growth-engine.js";
+import { PUBLIC_LATTICE_SAMPLE } from "../src/domain/ops-expansion-sample.js";
 
 describe("decision lattice", () => {
   it("matches Node SHA-256 for canonical payloads", () => {
@@ -44,7 +46,12 @@ describe("decision lattice", () => {
       parentHashes: [parent]
     });
     const verify = verifyDecisionLattice(lattice.entries, lattice.genesis);
-    expect(verify).toEqual({ valid: true, checkedCount: 2, brokenAtSeq: null, reason: null });
+    expect(verify.valid).toBe(true);
+    expect(verify.checkedCount).toBe(2);
+    expect(verify.brokenAtSeq).toBeNull();
+    expect(verify.reason).toBeNull();
+    expect(verify.count).toBe(2);
+    expect(verify.tipHash).toBe(lattice.tipHash);
   });
 
   it("detects mutated options, altered choice, reordered nodes, and broken parents", () => {
@@ -86,5 +93,23 @@ describe("decision lattice", () => {
       index === 1 ? { ...entry, parentHashes: ["deadbeef"] } : entry
     );
     expect(verifyDecisionLattice(brokenParent, lattice.genesis).reason).toMatch(/parent/);
+  });
+
+  it("verifies growth calibration nodes on the SHA-256 lattice", () => {
+    const board = buildGrowthBoard({ adPerformanceLogs: SAMPLE_AD_PERFORMANCE_LOGS });
+    const calibration = board.lattice.entries.filter((entry) => entry.domain === "ad_calibration");
+    expect(calibration.length).toBeGreaterThan(0);
+    expect(calibration.every((entry) => entry.originalOptions.some((option) => option.id === "baseline_prior"))).toBe(true);
+    expect(verifyDecisionLattice(board.lattice.entries, board.lattice.genesis, {
+      expectedTipHash: board.lattice.tipHash,
+      expectedCount: board.lattice.count
+    })).toMatchObject({
+      valid: true,
+      checkedCount: board.lattice.entries.length,
+      brokenAtSeq: null,
+      reason: null
+    });
+    expect(PUBLIC_LATTICE_SAMPLE.verify.valid).toBe(true);
+    expect(PUBLIC_LATTICE_SAMPLE.lattice.entries.some((entry) => entry.domain === "ad_calibration")).toBe(true);
   });
 });

@@ -22,7 +22,10 @@ describe("ollama advisor", () => {
     expect(prompt).toContain("Van 2 capacitor");
     expect(prompt).toContain("What is tight?");
     expect(assertSafeOllamaBaseUrl("http://127.0.0.1:11434").ok).toBe(true);
-    expect(assertSafeOllamaBaseUrl("http://192.168.1.20:11434").ok).toBe(true);
+    expect(assertSafeOllamaBaseUrl("http://192.168.1.20:11434").ok).toBe(false);
+    expect(assertSafeOllamaBaseUrl("http://printer.local:11434").ok).toBe(false);
+    expect(assertSafeOllamaBaseUrl("http://ollama:11434").ok).toBe(false);
+    expect(assertSafeOllamaBaseUrl("http://ollama:11434", false, true).ok).toBe(true);
     expect(assertSafeOllamaBaseUrl("https://example.com").ok).toBe(false);
   });
 

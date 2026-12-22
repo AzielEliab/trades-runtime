@@ -75,24 +75,20 @@ export function parseOllamaMode(value: unknown): OllamaMode {
   return typeof value === "string" && (OLLAMA_MODES as readonly string[]).includes(value) ? (value as OllamaMode) : "morning_huddle";
 }
 
-export function isPrivateOrLocalHost(hostname: string): boolean {
+export const OLLAMA_RESPONSE_BYTE_CAP = 512 * 1024;
+
+export function isPrivateOrLocalHost(hostname: string, allowDockerService = false): boolean {
   const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
-  if (host.endsWith(".local") || host.endsWith(".localhost")) return true;
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const parts = ipv4.slice(1).map((part) => Number(part));
-    if (parts.some((part) => part > 255)) return false;
-    const [a, b] = parts as [number, number, number, number];
-    if (a === 10 || a === 127) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    return false;
-  }
+  if (allowDockerService && host === "ollama") return true;
   return false;
 }
 
-export function assertSafeOllamaBaseUrl(baseUrl: string, allowPublicHost = false): { ok: true; url: URL } | { ok: false; reason: string } {
+export function assertSafeOllamaBaseUrl(
+  baseUrl: string,
+  allowPublicHost = false,
+  allowDockerService = false
+): { ok: true; url: URL } | { ok: false; reason: string } {
   let url: URL;
   try {
     url = new URL(baseUrl);
@@ -102,10 +98,49 @@ export function assertSafeOllamaBaseUrl(baseUrl: string, allowPublicHost = false
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     return { ok: false, reason: "Ollama URL must be http or https." };
   }
-  if (!allowPublicHost && !isPrivateOrLocalHost(url.hostname)) {
-    return { ok: false, reason: "Ollama host must be localhost or a private address unless an operator override is set." };
+  if (!allowPublicHost && !isPrivateOrLocalHost(url.hostname, allowDockerService)) {
+    return { ok: false, reason: "Ollama host must be loopback (127.0.0.1, ::1, localhost), or the Docker service name ollama when TRADES_RUNTIME_DOCKER=1." };
   }
   return { ok: true, url };
+}
+
+export async function readCappedResponseText(response: Response, maxBytes = OLLAMA_RESPONSE_BYTE_CAP): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new Error("Ollama response exceeded the byte cap");
+  }
+  if (!response.body) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      throw new Error("Ollama response exceeded the byte cap");
+    }
+    return text;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      try {
+        await reader.cancel();
+      } catch {
+        // ignore cancel errors after the cap trip
+      }
+      throw new Error("Ollama response exceeded the byte cap");
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
 }
 
 export function buildAdvisoryPrompt(mode: OllamaMode, snapshot: ShopAdvisorySnapshot, question?: string): string {
@@ -165,7 +200,7 @@ async function fetchOllama(baseUrl: string, path: string, init?: RequestInit, ti
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, { ...init, signal: controller.signal });
+    return await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, { ...init, redirect: "error", signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -175,6 +210,7 @@ export async function readOllamaStatus(options?: {
   baseUrl?: string;
   model?: string;
   allowPublicHost?: boolean;
+  allowDockerService?: boolean;
   publicWorker?: boolean;
 }): Promise<OllamaStatus> {
   const baseUrl = options?.baseUrl || DEFAULT_OLLAMA_BASE_URL;
@@ -191,7 +227,7 @@ export async function readOllamaStatus(options?: {
       startInstructions: OLLAMA_START_INSTRUCTIONS
     };
   }
-  const safe = assertSafeOllamaBaseUrl(baseUrl, options?.allowPublicHost);
+  const safe = assertSafeOllamaBaseUrl(baseUrl, options?.allowPublicHost, options?.allowDockerService);
   if (!safe.ok) {
     return {
       liveOllama: false,
@@ -206,6 +242,9 @@ export async function readOllamaStatus(options?: {
   }
   try {
     const response = await fetchOllama(safe.url.origin, "/api/tags");
+    if (response.ok) {
+      await readCappedResponseText(response);
+    }
     return {
       liveOllama: response.ok,
       localOnly: true,
@@ -237,6 +276,7 @@ export async function adviseWithOllama(request: OllamaAdviseRequest, options?: {
   parentHashes?: string[];
   dataLabel?: "sample-demo" | "local-shop";
   fetchImpl?: typeof fetch;
+  allowDockerService?: boolean;
 }): Promise<OllamaAdviseResult> {
   const mode = parseOllamaMode(request.mode);
   const model = request.model || DEFAULT_OLLAMA_MODEL;
@@ -248,7 +288,7 @@ export async function adviseWithOllama(request: OllamaAdviseRequest, options?: {
   let fallback = true;
 
   if (!options?.publicWorker) {
-    const safe = assertSafeOllamaBaseUrl(baseUrl, request.allowPublicHost);
+    const safe = assertSafeOllamaBaseUrl(baseUrl, request.allowPublicHost, options?.allowDockerService);
     if (safe.ok) {
       try {
         const doFetch = options?.fetchImpl ?? fetch;
@@ -258,11 +298,13 @@ export async function adviseWithOllama(request: OllamaAdviseRequest, options?: {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ model, prompt, stream: false }),
+          redirect: "error",
           signal: controller.signal
         });
         clearTimeout(timer);
         if (response.ok) {
-          const body = (await response.json()) as { response?: string };
+          const raw = await readCappedResponseText(response);
+          const body = JSON.parse(raw) as { response?: string };
           if (typeof body.response === "string" && body.response.trim()) {
             output = body.response.trim();
             liveOllama = true;

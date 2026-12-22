@@ -1,0 +1,17 @@
+{
+  "adPerformanceLogs": [
+    {
+      "campaignId": "shop-lsa-1",
+      "name": "Local LSA",
+      "channel": "google_lsa",
+      "spendUsd": 500,
+      "impressions": 8000,
+      "leads": 10,
+      "bookedJobs": 4,
+      "revenueUsd": 1540,
+      "periodStartIso": "2026-12-01T00:00:00.000Z",
+      "periodEndIso": "2026-12-15T00:00:00.000Z",
+      "active": true
+    }
+  ]
+}
