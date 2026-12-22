@@ -92,7 +92,7 @@ Softwares tab: ${SOFTWARES_TAB}
 ## How to use
 
 1. Humans: open ${PUBLIC_ORIGIN}/ — giveaway Worker UI on this VibeLock host (browser / PWA) without downloading first. Panels: honesty, cite, MCP, skill, stats. Install notes: ${PUBLIC_ORIGIN}/local-desk
-2. Agents: POST ${PUBLIC_ORIGIN}/mcp (read-only trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers) or OpenAPI at ${PUBLIC_ORIGIN}/openapi.json. Sample ops: ${PUBLIC_ORIGIN}/api/ops/sample.json and the inventory, dispatch, eta, revenue, and tethers JSON routes. Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json. Connect page: ${PUBLIC_ORIGIN}/connect
+2. Agents: POST ${PUBLIC_ORIGIN}/mcp (read-only trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice) or OpenAPI at ${PUBLIC_ORIGIN}/openapi.json. Sample ops: ${PUBLIC_ORIGIN}/api/ops/sample.json and the inventory, dispatch, eta, revenue, tethers, growth, ollama, client-map-5d, and lattice JSON routes. Agent phonebook: ${PUBLIC_ORIGIN}/.well-known/agent-phonebook.json. Connect page: ${PUBLIC_ORIGIN}/connect
 3. Optional pack: curl -fsSL ${PUBLIC_ORIGIN}/download -o ${RELEASE_FILENAME} && tar -xzf ${RELEASE_FILENAME}
 4. Softwares card: ${SOFTWARES_TAB}
 5. Local human desk, on the operator machine: npx tsx src/cli.ts desk — install notes at ${PUBLIC_ORIGIN}/local-desk. This Worker does not serve that desk or tenant metrics.
@@ -212,6 +212,6 @@ export function wellKnownMcp(): Record<string, unknown> {
     author: AUTHOR,
     identity: IDENTITY,
     person_id: PERSON_ID,
-    note: "Read-only product MCP (trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers). Sample ops JSON is /api/ops/*.json. Agent phonebook is /.well-known/agent-phonebook.json. Public, no OAuth. live_backends false. tenant_data false."
+    note: "Read-only product MCP (trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice). Sample ops JSON is /api/ops/*.json. Agent phonebook is /.well-known/agent-phonebook.json. Public, no OAuth. live_backends false. tenant_data false."
   };
 }

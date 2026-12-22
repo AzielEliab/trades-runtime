@@ -115,6 +115,23 @@ describe("stdio MCP bridge", () => {
     const names = (tools?.result?.tools ?? []).map((tool) => tool.name).sort();
     expect([...PUBLIC_TOOL_NAMES].sort()).toEqual([
       "trades_runtime_cite",
+      "trades_runtime_client_map_5d",
+      "trades_runtime_decision_lattice",
+      "trades_runtime_dispatch",
+      "trades_runtime_eta",
+      "trades_runtime_growth",
+      "trades_runtime_health",
+      "trades_runtime_inventory",
+      "trades_runtime_ollama",
+      "trades_runtime_revenue",
+      "trades_runtime_skill",
+      "trades_runtime_stats",
+      "trades_runtime_tethers"
+    ]);
+    // Deployed Worker tools/list can lag this repo until the next operator deploy.
+    for (const name of names) expect(PUBLIC_TOOL_NAMES).toContain(name);
+    expect(names).toEqual(expect.arrayContaining([
+      "trades_runtime_cite",
       "trades_runtime_dispatch",
       "trades_runtime_eta",
       "trades_runtime_health",
@@ -123,8 +140,7 @@ describe("stdio MCP bridge", () => {
       "trades_runtime_skill",
       "trades_runtime_stats",
       "trades_runtime_tethers"
-    ]);
-    expect(names).toEqual([...PUBLIC_TOOL_NAMES].sort());
+    ]));
     expect(Buffer.concat(stderr).toString("utf8")).toMatch(/trades-runtime-mcp bridge/);
   });
 });

@@ -1,5 +1,9 @@
 import { citeBody, healthBody, json, jsonLd, llmsTxt, openApiSpec, skillMarkdown, statsBody, text } from "./catalog.js";
 import { OPS_SAMPLE } from "../../../src/domain/ops-sample.js";
+import { PUBLIC_GROWTH_SAMPLE, PUBLIC_LATTICE_SAMPLE, PUBLIC_MAP_SAMPLE, PUBLIC_OLLAMA_SAMPLE } from "../../../src/domain/ops-expansion-sample.js";
+import { buildGrowthBoard, parseSeason } from "../../../src/domain/growth-engine.js";
+import { buildClientMap5d, parseMapMetric, parseMapSeason } from "../../../src/domain/client-map-5d.js";
+import { INSTALL_PS1, INSTALL_SH } from "../../../src/install/public-scripts.js";
 import { agentPhonebook } from "./phonebook.js";
 import { appIconSvg, serviceWorkerJs, webManifest } from "./pwa.js";
 import {
@@ -202,6 +206,46 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
       fieldTethers: OPS_SAMPLE.fieldTethers,
       distributors: OPS_SAMPLE.distributors,
       tethers: OPS_SAMPLE.tethers
+    });
+  }
+  if (pathname === "/api/ops/growth.json") {
+    const season = parseSeason(url.searchParams.get("season"), "winter");
+    const board = url.searchParams.get("season") ? buildGrowthBoard({ season, timestampIso: OPS_SAMPLE.asOf }) : PUBLIC_GROWTH_SAMPLE;
+    return json({ ...board, banner: OPS_SAMPLE.banner, dataLabel: OPS_SAMPLE.dataLabel, tenant_data: false, executed: false });
+  }
+  if (pathname === "/api/ops/ollama.json") {
+    return json({ ...PUBLIC_OLLAMA_SAMPLE, banner: OPS_SAMPLE.banner, liveOllama: false, localOnly: true, tenant_data: false });
+  }
+  if (pathname === "/api/ops/client-map-5d.json") {
+    const season = parseMapSeason(url.searchParams.get("season") ?? "all");
+    const metric = parseMapMetric(url.searchParams.get("metric"));
+    const trade = url.searchParams.get("trade") ?? "all";
+    const board = url.searchParams.toString()
+      ? buildClientMap5d({ season, metric, trade, timestampIso: OPS_SAMPLE.asOf })
+      : PUBLIC_MAP_SAMPLE;
+    return json({ ...board, banner: OPS_SAMPLE.banner, tenant_data: false });
+  }
+  if (pathname === "/api/ops/lattice.json") {
+    return json(PUBLIC_LATTICE_SAMPLE);
+  }
+  if (pathname === "/install.sh") {
+    return new Response(INSTALL_SH, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+  if (pathname === "/install.ps1") {
+    return new Response(INSTALL_PS1, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store"
+      }
     });
   }
   if (pathname === "/manifest.webmanifest") {

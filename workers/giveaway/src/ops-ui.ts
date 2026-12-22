@@ -1,6 +1,13 @@
 import { formatCountdown } from "../../../src/domain/eta-clock.js";
 import { OPS_SAMPLE, SAMPLE_DEMO_BANNER, type OpsSample } from "../../../src/domain/ops-sample.js";
 import { availableQty, isUncounted } from "../../../src/domain/shop-inventory.js";
+import {
+  OPS_EXPANSION_CSS,
+  OPS_EXPANSION_JS,
+  renderOpsExpansionChrome,
+  renderOpsExpansionPanels,
+  renderOpsExpansionTabs
+} from "./ops-expansion-ui.js";
 
 function esc(value: unknown): string {
   return String(value ?? "")
@@ -65,6 +72,7 @@ export const OPS_CSS = `
     @media (max-width: 40rem) {
       .ops-nav button { flex: 1 1 9rem; }
     }
+    ${OPS_EXPANSION_CSS}
 `;
 
 function checks(name: string, options: readonly (readonly [string, string])[]): string {
@@ -261,6 +269,7 @@ export const OPS_JS = `(function () {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(function () {});
   }
+${OPS_EXPANSION_JS}
 })();
 `;
 
@@ -323,15 +332,17 @@ export function renderOpsApp(sample: OpsSample = OPS_SAMPLE): string {
         <td>${esc(tether.label)}</td><td>${esc(tether.role)}</td><td><code>${esc(tether.folder)}</code></td><td>${esc(tether.mode)}</td><td>${esc(tether.mappingConfidence)}</td><td>${esc(tether.note)}</td>
       </tr>`)
     .join("");
-  return `<section class="ops" id="ops" aria-label="Operations preview">
+  return `<section class="ops" id="ops" aria-label="Operations preview" data-ui-mode="simple">
     <p class="ops-banner"><strong>${esc(SAMPLE_DEMO_BANNER)}</strong> ${esc(sample.note)} live_backends false. pilot_started false. Not a live GPS feed.</p>
+    ${renderOpsExpansionChrome()}
     <div class="ops-nav" role="tablist" aria-label="Operations views">
-      <button type="button" role="tab" id="ops-tab-overview" aria-controls="ops-panel-overview" aria-selected="true" data-ops-view="overview">Overview &amp; Metrics</button>
+      <button type="button" role="tab" id="ops-tab-overview" aria-controls="ops-panel-overview" aria-selected="true" data-ops-view="overview">Today's Board</button>
       <button type="button" role="tab" id="ops-tab-jobs" aria-controls="ops-panel-jobs" aria-selected="false" data-ops-view="jobs">Jobs</button>
       <button type="button" role="tab" id="ops-tab-clients" aria-controls="ops-panel-clients" aria-selected="false" data-ops-view="clients">Clients</button>
       <button type="button" role="tab" id="ops-tab-dispatch" aria-controls="ops-panel-dispatch" aria-selected="false" data-ops-view="dispatch">Dispatch &amp; GPS Routing</button>
       <button type="button" role="tab" id="ops-tab-inventory" aria-controls="ops-panel-inventory" aria-selected="false" data-ops-view="inventory">Inventory (Trucks &amp; In-House)</button>
       <button type="button" role="tab" id="ops-tab-tethers" aria-controls="ops-panel-tethers" aria-selected="false" data-ops-view="tethers">Tethers &amp; Distributors</button>
+      ${renderOpsExpansionTabs()}
     </div>
     <form class="ops-filters" id="ops-filters">
       <fieldset><legend>Trades</legend><div class="check-grid">${checks("trade", TRADES)}</div></fieldset>
@@ -346,7 +357,8 @@ export function renderOpsApp(sample: OpsSample = OPS_SAMPLE): string {
       <button type="button" id="ops-reset">Reset Filters</button>
     </form>
     <div role="tabpanel" id="ops-panel-overview" aria-labelledby="ops-tab-overview" data-ops-panel="overview">
-      <h2>Overview &amp; Metrics</h2>
+      <h2>Today's Board</h2>
+      <p class="quiet">Overview &amp; Metrics</p>
       <div class="kpi-grid">
         <article class="kpi"><span>Open calls</span><b>${esc(open)}</b></article>
         <article class="kpi"><span>Technicians</span><b>${esc(sample.technicians.length)}</b></article>
@@ -384,6 +396,7 @@ export function renderOpsApp(sample: OpsSample = OPS_SAMPLE): string {
       <p class="quiet">Jobber, HomePro, Housecall Pro, ServiceTitan, ServiceTitan Field App, Bluon, Fieldpiece App, the existing peers, and the HVAC, plumbing, and electrical distributors. File drop always. Read-only pull only where a public API is wired. Writes off.</p>
       <div class="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Folder</th><th>Mode</th><th>Mapping</th><th>Honesty</th></tr></thead><tbody>${tetherRows}</tbody></table></div>
     </div>
+    ${renderOpsExpansionPanels()}
   </section>
   <script src="/ops.js" defer></script>`;
 }

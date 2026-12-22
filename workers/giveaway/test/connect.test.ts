@@ -29,7 +29,11 @@ const TOOLS = [
   "trades_runtime_dispatch",
   "trades_runtime_eta",
   "trades_runtime_revenue",
-  "trades_runtime_tethers"
+  "trades_runtime_tethers",
+  "trades_runtime_growth",
+  "trades_runtime_ollama",
+  "trades_runtime_client_map_5d",
+  "trades_runtime_decision_lattice"
 ] as const;
 
 function hit(env: ReturnType<typeof makeEnv>, path: string, init?: RequestInit): Promise<Response> {
@@ -86,7 +90,7 @@ describe("public MCP connect", () => {
     expect(ok.headers.get("mcp-protocol-version")).toBe("2025-11-25");
   });
 
-  it("marks all nine public tools readOnlyHint and does not write", async () => {
+  it("marks all thirteen public tools readOnlyHint and does not write", async () => {
     const kv = new MemoryKV();
     const env = makeEnv({ kv });
     const listed = await hit(env, "/mcp", rpc("tools/list", 1));

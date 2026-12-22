@@ -24,7 +24,11 @@ export const LOCAL_MODULES: ReadonlyArray<{ slug: string; summary: string }> = [
   { slug: "shop-inventory", summary: "Truck and in-house warehouse on-hand, reserved, par, distributor, and last counted. Uncounted stays unknown. Transfer recommendations only." },
   { slug: "gps-dispatch", summary: "Right-tech ranking from shop-supplied trade, certification, truck parts, coordinates, and SLA. Not a live GPS feed." },
   { slug: "eta-clock", summary: "Office ETA countdown: current job remaining plus estimated drive, on_time, tight, or behind." },
-  { slug: "revenue-goals", summary: "Daily, weekly, monthly, quarterly, and annual revenue targets versus shop-supplied actuals and elapsed pace." }
+  { slug: "revenue-goals", summary: "Daily, weekly, monthly, quarterly, and annual revenue targets versus shop-supplied actuals and elapsed pace." },
+  { slug: "growth-engine", summary: "Top-sold ranking, season-aware promo suggestions, shadow campaign ROI, capacity pacing, and approval-gated local execute." },
+  { slug: "ollama-advisor", summary: "Local Ollama advisements grounded in a shop snapshot. Deterministic fallback when Ollama is offline. Public Worker preview only." },
+  { slug: "client-map-5d", summary: "5D Map calibrated for trades by ZIP boundaries. 4D base plus trade and dispatch/promo calibration. Does not modify aziel-runtime." },
+  { slug: "decision-lattice", summary: "Append-only SHA-256 hash-chain lattice of original options, choices, rationale, and parent links." }
 ];
 
 export const LOCAL_PLATFORM_PEERS: ReadonlyArray<{ kind: string; label: string; mode: LocalMode; mappingConfidence: MappingConfidence }> = PLATFORM_KINDS.map((kind) => {

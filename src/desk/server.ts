@@ -54,6 +54,11 @@ import { ApprovalGate, ApprovalRefused, type ApprovalDecision } from "../approva
 import { handleLocalMcp } from "../approvals/local-mcp.js";
 import { buildModuleBoards, MODULE_READ_TOOLS } from "../modules/registry.js";
 import { renderModulePanels } from "./modules-render.js";
+import { buildGrowthBoard, parseSeason } from "../domain/growth-engine.js";
+import { adviseWithOllama, readOllamaStatus, snapshotFromGrowth, parseOllamaMode } from "../domain/ollama-advisor.js";
+import { buildClientMap5d, parseMapMetric, parseMapSeason } from "../domain/client-map-5d.js";
+import { PUBLIC_LATTICE_SAMPLE } from "../domain/ops-expansion-sample.js";
+import { verifyDecisionLattice } from "../domain/decision-lattice.js";
 import {
   enabledPermissions,
   loadPermissionSettings,
@@ -284,8 +289,9 @@ function isDeskRole(value: unknown): value is AuthorityRole {
 }
 
 export function startOperatorDesk(options: DeskServerOptions = {}): Promise<DeskServer> {
-  const host = options.host ?? "127.0.0.1";
-  if (host !== "127.0.0.1" && host !== "localhost") {
+  const dockerBind = process.env.TRADES_RUNTIME_DOCKER === "1";
+  const host = options.host ?? (dockerBind ? "0.0.0.0" : "127.0.0.1");
+  if (host !== "127.0.0.1" && host !== "localhost" && !(dockerBind && host === "0.0.0.0")) {
     throw new Error("operator desk binds to 127.0.0.1 only");
   }
   const port = options.port ?? 4174;
@@ -825,8 +831,88 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         });
       return;
     }
+    if (url.pathname === "/api/ollama/advise" && req.method === "POST") {
+      if (!isLoopbackPeer(req) && process.env.TRADES_RUNTIME_DOCKER !== "1") {
+        send(res, 403, JSON.stringify({ error: "loopback only" }), json);
+        return;
+      }
+      readBody(req, 8192)
+        .then(async (raw) => {
+          const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+          const growth = buildGrowthBoard({ dataLabel: "local-shop", execute: { localOnly: true, publicWorker: false, budgetUsd: 450 } });
+          const result = await adviseWithOllama({
+            mode: parseOllamaMode(body.mode),
+            question: typeof body.question === "string" ? body.question : undefined,
+            model: typeof body.model === "string" ? body.model : process.env.OLLAMA_MODEL,
+            baseUrl: typeof body.baseUrl === "string" ? body.baseUrl : process.env.OLLAMA_BASE_URL,
+            snapshot: snapshotFromGrowth(growth)
+          }, { dataLabel: "local-shop" });
+          send(res, 200, JSON.stringify(result), json);
+        })
+        .catch((error: unknown) => {
+          send(res, 400, JSON.stringify({ error: error instanceof Error ? error.message : String(error), liveOllama: false }), json);
+        });
+      return;
+    }
     if (req.method !== "GET" && req.method !== "HEAD") {
       send(res, 405, JSON.stringify({ error: "method not allowed", write: false }), "application/json; charset=utf-8");
+      return;
+    }
+    if (url.pathname === "/api/growth" || url.pathname === "/api/growth.json") {
+      const season = parseSeason(url.searchParams.get("season"), "winter");
+      const board = buildGrowthBoard({
+        season,
+        dataLabel: "local-shop",
+        execute: {
+          localOnly: true,
+          publicWorker: false,
+          approvalToken: url.searchParams.get("approvalToken"),
+          approvalFlag: url.searchParams.get("approvalFlag") === "true",
+          maxDailySpendUsd: url.searchParams.get("maxDailySpendUsd") ? Number(url.searchParams.get("maxDailySpendUsd")) : null,
+          budgetUsd: 450
+        }
+      });
+      send(res, 200, JSON.stringify(board), json);
+      return;
+    }
+    if (url.pathname === "/api/ollama/status") {
+      readOllamaStatus({
+        baseUrl: process.env.OLLAMA_BASE_URL,
+        model: process.env.OLLAMA_MODEL
+      }).then((status) => send(res, 200, JSON.stringify(status), json)).catch(() => {
+        send(res, 200, JSON.stringify({ liveOllama: false, localOnly: true, reachable: false }), json);
+      });
+      return;
+    }
+    if (url.pathname === "/api/ollama/advise") {
+      const growth = buildGrowthBoard({ season: "winter", dataLabel: "local-shop" });
+      adviseWithOllama({
+        mode: parseOllamaMode(url.searchParams.get("mode")),
+        question: url.searchParams.get("q") ?? undefined,
+        model: process.env.OLLAMA_MODEL,
+        baseUrl: process.env.OLLAMA_BASE_URL,
+        snapshot: snapshotFromGrowth(growth)
+      }, { dataLabel: "local-shop" }).then((result) => send(res, 200, JSON.stringify(result), json)).catch(() => {
+        send(res, 200, JSON.stringify({ liveOllama: false, fallback: true, localOnly: true }), json);
+      });
+      return;
+    }
+    if (url.pathname === "/api/client-map-5d" || url.pathname === "/api/client-map-5d.json") {
+      const board = buildClientMap5d({
+        season: parseMapSeason(url.searchParams.get("season") ?? "all"),
+        metric: parseMapMetric(url.searchParams.get("metric")),
+        trade: url.searchParams.get("trade") ?? "all",
+        dataLabel: "local-shop"
+      });
+      send(res, 200, JSON.stringify(board), json);
+      return;
+    }
+    if (url.pathname === "/api/decision-lattice" || url.pathname === "/api/decision-lattice.json") {
+      send(res, 200, JSON.stringify(PUBLIC_LATTICE_SAMPLE), json);
+      return;
+    }
+    if (url.pathname === "/api/decision-lattice/verify") {
+      send(res, 200, JSON.stringify(verifyDecisionLattice(PUBLIC_LATTICE_SAMPLE.lattice.entries, PUBLIC_LATTICE_SAMPLE.lattice.genesis)), json);
       return;
     }
     const moduleRoute = MODULE_READ_TOOLS.find((tool) => url.pathname === tool.route || url.pathname === `${tool.route}.json`);

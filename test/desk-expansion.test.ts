@@ -1,0 +1,35 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { startOperatorDesk } from "../src/desk/server.js";
+
+describe("local desk expansion routes", () => {
+  it("serves growth, ollama, 5D Map, and lattice on loopback", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "trades-expansion-"));
+    const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    try {
+      const growth = await (await fetch(`${desk.url}api/growth`)).json() as { execute: { executed: boolean }; shadow: { mode: string } };
+      expect(growth.shadow.mode).toBe("shadow");
+      expect(growth.execute.executed).toBe(false);
+
+      const status = await (await fetch(`${desk.url}api/ollama/status`)).json() as { localOnly: boolean };
+      expect(status.localOnly).toBe(true);
+
+      const advise = await (await fetch(`${desk.url}api/ollama/advise?mode=morning_huddle`)).json() as { fallback: boolean; localOnly: boolean };
+      expect(advise.localOnly).toBe(true);
+      expect(advise.fallback).toBe(true);
+
+      const map = await (await fetch(`${desk.url}api/client-map-5d`)).json() as { mapName: string; modifiesAzielRuntime: boolean };
+      expect(map.mapName).toBe("5D Map");
+      expect(map.modifiesAzielRuntime).toBe(false);
+
+      const lattice = await (await fetch(`${desk.url}api/decision-lattice`)).json() as { verify: { valid: boolean } };
+      expect(lattice.verify.valid).toBe(true);
+      const verify = await (await fetch(`${desk.url}api/decision-lattice/verify`)).json() as { valid: boolean };
+      expect(verify.valid).toBe(true);
+    } finally {
+      await desk.close();
+    }
+  });
+});

@@ -327,6 +327,10 @@ export { buildDispatchBoard, haversineMiles, haversineRoutingProvider, rankCall 
 export { buildEtaBoard, buildEtaClock, formatCountdown } from "./domain/eta-clock.js";
 export { buildRevenueBoard, REVENUE_HORIZONS } from "./domain/revenue-goals.js";
 export { OPS_SAMPLE, SAMPLE_DEMO_BANNER } from "./domain/ops-sample.js";
+export { appendLatticeNode, emptyDecisionLattice, verifyDecisionLattice } from "./domain/decision-lattice.js";
+export { analyzeTopSold, buildGrowthBoard, evaluateExecuteGate, simulateShadowCampaign, suggestSeasonalPromos } from "./domain/growth-engine.js";
+export { adviseWithOllama, assertSafeOllamaBaseUrl, previewPublicOllama, readOllamaStatus } from "./domain/ollama-advisor.js";
+export { aggregateZipMap, buildClientMap5d } from "./domain/client-map-5d.js";
 export { allTetherCards, distributorCards, fieldTetherCards } from "./spine/platforms/tether-roster.js";
 export { buildShopInventoryBoard } from "./modules/shop-inventory.js";
 export { buildGpsDispatchBoard } from "./modules/gps-dispatch.js";

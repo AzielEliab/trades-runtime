@@ -70,7 +70,7 @@ export function serverCard(): Record<string, unknown> {
     title: PRODUCT_TITLE,
     version: VERSION,
     description:
-      "Public read-only MCP for the Trades-Runtime giveaway. Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers. No authentication and no authorization server. Author Aziel Eliab. live_backends false. tenant_data false. This card ships in the Worker source and is not a deploy.",
+      "Public read-only MCP for the Trades-Runtime giveaway. Tools: trades_runtime_health, trades_runtime_stats, trades_runtime_cite, trades_runtime_skill, trades_runtime_inventory, trades_runtime_dispatch, trades_runtime_eta, trades_runtime_revenue, trades_runtime_tethers, trades_runtime_growth, trades_runtime_ollama, trades_runtime_client_map_5d, trades_runtime_decision_lattice. No authentication and no authorization server. Author Aziel Eliab. live_backends false. tenant_data false. This card ships in the Worker source and is not a deploy.",
     websiteUrl: `${PUBLIC_ORIGIN}/`,
     remotes: [
       {
