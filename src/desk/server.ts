@@ -160,24 +160,40 @@ function readBody(req: IncomingMessage, maxBytes = 2048): Promise<string> {
   });
 }
 
+/** True only for real loopback socket addresses. Host headers are never locality proof. */
+export function isLoopbackAddress(address: string | undefined): boolean {
+  const raw = (address ?? "").trim().toLowerCase();
+  if (!raw) return false;
+  const host = raw.replace(/^::ffff:/, "");
+  return host === "127.0.0.1" || host === "::1" || raw === "::1";
+}
+
+function peerRemoteAddress(req: IncomingMessage): string {
+  return (req.socket.remoteAddress ?? "").trim();
+}
+
+function normalizePeerIp(address: string): string {
+  return address.trim().toLowerCase().replace(/^::ffff:/, "");
+}
+
 function isLoopbackPeer(req: IncomingMessage): boolean {
-  const host = (req.socket.remoteAddress ?? "").replace(/^::ffff:/i, "").toLowerCase();
-  return host === "127.0.0.1" || host === "::1" || host === "localhost";
+  return isLoopbackAddress(peerRemoteAddress(req));
 }
 
-function requestHostName(req: IncomingMessage): string {
-  return String(req.headers.host ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/:\d+$/, "")
-    .replace(/^\[|\]$/g, "");
-}
-
-function isTrustedDeskPeer(req: IncomingMessage): boolean {
-  if (isLoopbackPeer(req)) return true;
+function isConfiguredDockerGatewayPeer(req: IncomingMessage): boolean {
   if (process.env.TRADES_RUNTIME_DOCKER !== "1") return false;
-  const host = requestHostName(req);
-  return host === "127.0.0.1" || host === "localhost" || host === "::1";
+  const gateway = process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP?.trim();
+  if (!gateway) return false;
+  return normalizePeerIp(peerRemoteAddress(req)) === normalizePeerIp(gateway);
+}
+
+/**
+ * Local desk peer: loopback socket, or Docker-mode gateway IP plus a valid desk token.
+ * Caller-controlled Host is ignored.
+ */
+function isTrustedDeskPeer(req: IncomingMessage, deskToken: string): boolean {
+  if (isLoopbackPeer(req)) return true;
+  return isConfiguredDockerGatewayPeer(req) && tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
 }
 
 function allowedDeskOrigin(origin: string, port: number): boolean {
@@ -394,6 +410,10 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         });
       return;
     }
+    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+      send(res, 403, JSON.stringify({ error: "loopback or desk token required" }), json);
+      return;
+    }
     if (url.pathname === "/api/permissions" && (req.method === "GET" || req.method === "HEAD")) {
       send(res, 200, JSON.stringify(permissionsView(cwd, instanceId)), json);
       return;
@@ -416,7 +436,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
     }
     if (url.pathname === "/api/approvals" && (req.method === "GET" || req.method === "HEAD")) {
       const includeClosed = url.searchParams.get("all") === "1";
-      send(res, 200, JSON.stringify({ live_backends: false, loopback: true, approvals: gate.list({ includeClosed }) }), json);
+      send(res, 200, JSON.stringify({ live_backends: false, loopback: isLoopbackPeer(req), approvals: gate.list({ includeClosed }) }), json);
       return;
     }
     if (url.pathname === "/api/approvals/decide" && req.method === "POST") {
@@ -868,7 +888,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/api/ollama/advise" && req.method === "POST") {
-      if (!isTrustedDeskPeer(req)) {
+      if (!isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
         send(res, 403, JSON.stringify({ error: "loopback only" }), json);
         return;
       }
@@ -914,7 +934,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if ((url.pathname === "/api/growth/execute" || url.pathname === "/api/growth/execute.json") && req.method === "POST") {
-      if (!isTrustedDeskPeer(req) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+      if (!isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
         send(res, 403, JSON.stringify({ error: "loopback or desk token required", executed: false }), json);
         return;
       }
@@ -959,7 +979,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       send(res, 405, JSON.stringify({ error: "method not allowed", write: false }), "application/json; charset=utf-8");
       return;
     }
-    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
       send(res, 403, JSON.stringify({ error: "loopback or desk token required" }), json);
       return;
     }
@@ -1239,7 +1259,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         modulesHtml = `<section class="panel"><p class="quiet">Local modules not shown: ${String(error instanceof Error ? error.message : error).replaceAll("<", "&lt;")}</p></section>`;
       }
       const page = renderDeskPage(snapshotFor(deskOptions, url, req), {
-        deskToken: isTrustedDeskPeer(req) ? deskToken : undefined,
+        deskToken: isLoopbackPeer(req) ? deskToken : undefined,
         modulesHtml
       });
       if (req.method === "HEAD") {

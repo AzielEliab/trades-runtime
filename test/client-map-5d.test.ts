@@ -27,4 +27,56 @@ describe("5D Map", () => {
     const hvac = aggregateZipMap({ rows: SAMPLE_ZIP_CLIENTS, season: "all", metric: "top_item_volume", trade: "hvac" });
     expect(hvac.some((cell) => cell.trades.includes("plumbing") && cell.clientCount > 0)).toBe(false);
   });
+
+  it("computes non-zero promo ROI from Sample Demo Data spend across ZIPs and seasons", () => {
+    expect(SAMPLE_ZIP_CLIENTS.every((row) => (row.promoSpendUsd ?? 0) > 0)).toBe(true);
+    const all = aggregateZipMap({ rows: SAMPLE_ZIP_CLIENTS, season: "all", metric: "promo_roi", trade: "all" });
+    const occupied = all.filter((cell) => cell.clientCount > 0);
+    expect(occupied.map((cell) => cell.zip).sort()).toEqual(["60601", "60607", "60614", "60622", "60637", "60647", "60657"]);
+    expect(occupied.every((cell) => cell.promoRoi !== 0)).toBe(true);
+    expect(new Set(occupied.map((cell) => cell.promoRoi)).size).toBeGreaterThan(1);
+
+    const seasonRois = (["spring", "summer", "fall", "winter"] as const).map((season) => {
+      const cells = aggregateZipMap({ rows: SAMPLE_ZIP_CLIENTS, season, metric: "promo_roi", trade: "all" })
+        .filter((cell) => cell.clientCount > 0);
+      expect(cells.length).toBeGreaterThan(0);
+      expect(cells.every((cell) => cell.promoRoi !== 0)).toBe(true);
+      return cells.map((cell) => cell.promoRoi);
+    });
+    expect(new Set(seasonRois.flat()).size).toBeGreaterThan(1);
+
+    const lincoln = occupied.find((cell) => cell.zip === "60614")!;
+    const lincolnRows = SAMPLE_ZIP_CLIENTS.filter((row) => row.zip === "60614");
+    const spend = lincolnRows.reduce((sum, row) => sum + (row.promoSpendUsd ?? 0), 0);
+    const attributed = lincolnRows.reduce((sum, row) => sum + (row.promoAttributedRevenueUsd ?? row.revenue), 0);
+    expect(lincoln.promoRoi).toBeCloseTo(Math.round(((attributed - spend) / spend) * 1000) / 1000, 3);
+
+    const noSpend = aggregateZipMap({
+      rows: SAMPLE_ZIP_CLIENTS.map((row) => ({ ...row, promoSpendUsd: 0 })),
+      season: "all",
+      metric: "promo_roi",
+      trade: "all"
+    });
+    expect(noSpend.every((cell) => cell.promoRoi === 0)).toBe(true);
+
+    const defaultsToRevenue = aggregateZipMap({
+      rows: [{
+        zip: "60614",
+        clientId: "demo-client-north",
+        clientLabel: "Demo Client North",
+        trade: "hvac",
+        revenue: 500,
+        ticket: 250,
+        season: "summer",
+        itemSku: "CAP-455",
+        itemName: "Capacitor 45/5",
+        quantity: 2,
+        promoSpendUsd: 100
+      }],
+      season: "all",
+      metric: "promo_roi",
+      trade: "all"
+    }).find((cell) => cell.zip === "60614");
+    expect(defaultsToRevenue!.promoRoi).toBe(4);
+  });
 });

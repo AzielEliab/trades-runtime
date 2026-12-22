@@ -34,6 +34,13 @@ export interface ZipClientRow {
   itemSku: string;
   itemName: string;
   quantity: number;
+  /** Optional promo spend in USD for this row. */
+  promoSpendUsd?: number;
+  /**
+   * Optional revenue attributed to the promo.
+   * Defaults to this row's `revenue` (promo-tagged job revenue) when omitted.
+   */
+  promoAttributedRevenueUsd?: number;
 }
 
 export interface ZipBoundaryCell {
@@ -105,23 +112,24 @@ export const SAMPLE_ZIP_CELLS: ZipBoundaryCell[] = [
   { zip: "60657", label: "Lake View", x: 0.64, y: 0.22, polygon: [[0.56, 0.14], [0.72, 0.14], [0.72, 0.28], [0.56, 0.28]] }
 ];
 
+/** Sample Demo Data. Invented Chicago-area clients with labeled sample promo spend. */
 export const SAMPLE_ZIP_CLIENTS: ZipClientRow[] = [
-  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 1680, ticket: 280, season: "summer", itemSku: "CAP-455", itemName: "Capacitor 45/5", quantity: 6 },
-  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 378, ticket: 189, season: "spring", itemSku: "TUNE-AC", itemName: "AC tune-up", quantity: 2 },
-  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 1365, ticket: 195, season: "fall", itemSku: "TUNE-HT", itemName: "Heating tune-up", quantity: 7 },
-  { zip: "60657", clientId: "demo-client-lake", clientLabel: "Demo Client Lake", trade: "hvac", revenue: 1120, ticket: 280, season: "spring", itemSku: "CONT-40", itemName: "Contactor 40A", quantity: 4 },
-  { zip: "60657", clientId: "demo-client-lake", clientLabel: "Demo Client Lake", trade: "electrical", revenue: 960, ticket: 320, season: "winter", itemSku: "BACKUP-HT", itemName: "Backup heat readiness", quantity: 3 },
-  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "hvac", revenue: 1512, ticket: 189, season: "spring", itemSku: "TUNE-AC", itemName: "AC tune-up", quantity: 8 },
-  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "plumbing", revenue: 880, ticket: 220, season: "winter", itemSku: "FREEZE-KIT", itemName: "Freeze prevention kit", quantity: 4 },
-  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "sewer", revenue: 1780, ticket: 890, season: "fall", itemSku: "CABLE-100", itemName: "100 ft cable", quantity: 2 },
-  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "hvac", revenue: 620, ticket: 155, season: "summer", itemSku: "DRAIN-CLR", itemName: "Condensate drain clear", quantity: 4 },
-  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "plumbing", revenue: 1140, ticket: 190, season: "winter", itemSku: "PIPE-INS", itemName: "Pipe insulation", quantity: 6 },
-  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "plumbing", revenue: 420, ticket: 140, season: "spring", itemSku: "TRAP-150", itemName: "1.5 in trap", quantity: 3 },
-  { zip: "60637", clientId: "demo-client-south", clientLabel: "Demo Client South", trade: "hvac", revenue: 745, ticket: 149, season: "summer", itemSku: "IAQ-FILTER", itemName: "IAQ filter bundle", quantity: 5 },
-  { zip: "60637", clientId: "demo-client-south", clientLabel: "Demo Client South", trade: "electrical", revenue: 790, ticket: 158, season: "fall", itemSku: "BRK-20", itemName: "20A breaker", quantity: 5 },
-  { zip: "60601", clientId: "demo-client-loop", clientLabel: "Demo Client Loop", trade: "hvac", revenue: 975, ticket: 195, season: "fall", itemSku: "FURN-SAFE", itemName: "Furnace safety inspection", quantity: 5 },
-  { zip: "60601", clientId: "demo-client-loop", clientLabel: "Demo Client Loop", trade: "electrical", revenue: 1280, ticket: 320, season: "winter", itemSku: "PANEL-CHK", itemName: "Panel safety check", quantity: 4 },
-  { zip: "60647", clientId: "demo-client-logan", clientLabel: "Demo Client Logan", trade: "plumbing", revenue: 540, ticket: 180, season: "winter", itemSku: "PIPE-INS", itemName: "Pipe insulation", quantity: 3 }
+  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 1680, ticket: 280, season: "summer", itemSku: "CAP-455", itemName: "Capacitor 45/5", quantity: 6, promoSpendUsd: 120, promoAttributedRevenueUsd: 1680 },
+  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 378, ticket: 189, season: "spring", itemSku: "TUNE-AC", itemName: "AC tune-up", quantity: 2, promoSpendUsd: 42, promoAttributedRevenueUsd: 378 },
+  { zip: "60614", clientId: "demo-client-north", clientLabel: "Demo Client North", trade: "hvac", revenue: 1365, ticket: 195, season: "fall", itemSku: "TUNE-HT", itemName: "Heating tune-up", quantity: 7, promoSpendUsd: 105, promoAttributedRevenueUsd: 1365 },
+  { zip: "60657", clientId: "demo-client-lake", clientLabel: "Demo Client Lake", trade: "hvac", revenue: 1120, ticket: 280, season: "spring", itemSku: "CONT-40", itemName: "Contactor 40A", quantity: 4, promoSpendUsd: 80, promoAttributedRevenueUsd: 1120 },
+  { zip: "60657", clientId: "demo-client-lake", clientLabel: "Demo Client Lake", trade: "electrical", revenue: 960, ticket: 320, season: "winter", itemSku: "BACKUP-HT", itemName: "Backup heat readiness", quantity: 3, promoSpendUsd: 160, promoAttributedRevenueUsd: 960 },
+  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "hvac", revenue: 1512, ticket: 189, season: "spring", itemSku: "TUNE-AC", itemName: "AC tune-up", quantity: 8, promoSpendUsd: 126, promoAttributedRevenueUsd: 1512 },
+  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "plumbing", revenue: 880, ticket: 220, season: "winter", itemSku: "FREEZE-KIT", itemName: "Freeze prevention kit", quantity: 4, promoSpendUsd: 110, promoAttributedRevenueUsd: 880 },
+  { zip: "60622", clientId: "demo-client-west", clientLabel: "Demo Client West", trade: "sewer", revenue: 1780, ticket: 890, season: "fall", itemSku: "CABLE-100", itemName: "100 ft cable", quantity: 2, promoSpendUsd: 89, promoAttributedRevenueUsd: 1780 },
+  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "hvac", revenue: 620, ticket: 155, season: "summer", itemSku: "DRAIN-CLR", itemName: "Condensate drain clear", quantity: 4, promoSpendUsd: 62, promoAttributedRevenueUsd: 620 },
+  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "plumbing", revenue: 1140, ticket: 190, season: "winter", itemSku: "PIPE-INS", itemName: "Pipe insulation", quantity: 6, promoSpendUsd: 95, promoAttributedRevenueUsd: 1140 },
+  { zip: "60607", clientId: "demo-client-east", clientLabel: "Demo Client East", trade: "plumbing", revenue: 420, ticket: 140, season: "spring", itemSku: "TRAP-150", itemName: "1.5 in trap", quantity: 3, promoSpendUsd: 70, promoAttributedRevenueUsd: 420 },
+  { zip: "60637", clientId: "demo-client-south", clientLabel: "Demo Client South", trade: "hvac", revenue: 745, ticket: 149, season: "summer", itemSku: "IAQ-FILTER", itemName: "IAQ filter bundle", quantity: 5, promoSpendUsd: 149, promoAttributedRevenueUsd: 745 },
+  { zip: "60637", clientId: "demo-client-south", clientLabel: "Demo Client South", trade: "electrical", revenue: 790, ticket: 158, season: "fall", itemSku: "BRK-20", itemName: "20A breaker", quantity: 5, promoSpendUsd: 79, promoAttributedRevenueUsd: 790 },
+  { zip: "60601", clientId: "demo-client-loop", clientLabel: "Demo Client Loop", trade: "hvac", revenue: 975, ticket: 195, season: "fall", itemSku: "FURN-SAFE", itemName: "Furnace safety inspection", quantity: 5, promoSpendUsd: 65, promoAttributedRevenueUsd: 975 },
+  { zip: "60601", clientId: "demo-client-loop", clientLabel: "Demo Client Loop", trade: "electrical", revenue: 1280, ticket: 320, season: "winter", itemSku: "PANEL-CHK", itemName: "Panel safety check", quantity: 4, promoSpendUsd: 128, promoAttributedRevenueUsd: 1280 },
+  { zip: "60647", clientId: "demo-client-logan", clientLabel: "Demo Client Logan", trade: "plumbing", revenue: 540, ticket: 180, season: "winter", itemSku: "PIPE-INS", itemName: "Pipe insulation", quantity: 3, promoSpendUsd: 90, promoAttributedRevenueUsd: 540 }
 ];
 
 export function parseMapMetric(value: unknown): MapMetric {
@@ -181,14 +189,21 @@ export function aggregateZipMap(args: {
     let revenue = 0;
     let ticketWeight = 0;
     let ticketSum = 0;
+    let totalPromoSpendUsd = 0;
+    let promoAttributedRevenueUsd = 0;
     const trades = new Set<string>();
     for (const row of rows) {
       clients.set(row.clientId, { id: row.clientId, label: row.clientLabel, trade: row.trade });
       const qty = Math.max(nonNegativeNumber(row.quantity, 0), 1);
       const ticket = nonNegativeNumber(row.ticket, 0);
-      revenue += finiteNumber(row.revenue, 0);
+      const rowRevenue = finiteNumber(row.revenue, 0);
+      revenue += rowRevenue;
       ticketSum += ticket * qty;
       ticketWeight += qty;
+      totalPromoSpendUsd += nonNegativeNumber(row.promoSpendUsd, 0);
+      promoAttributedRevenueUsd += row.promoAttributedRevenueUsd == null
+        ? rowRevenue
+        : finiteNumber(row.promoAttributedRevenueUsd, 0);
       trades.add(row.trade);
       const current = items.get(row.itemSku) ?? { sku: row.itemSku, name: row.itemName, quantity: 0 };
       current.quantity += nonNegativeNumber(row.quantity, 0);
@@ -219,7 +234,9 @@ export function aggregateZipMap(args: {
       avgTicket: ticketWeight ? Math.round((ticketSum / ticketWeight) * 100) / 100 : 0,
       topItemVolume: topItems[0]?.quantity ?? 0,
       openCapacityOpportunity: Math.max(0, 4 - clients.size),
-      promoRoi: promo && ticketSum > 0 ? Math.round(((revenue - ticketSum) / ticketSum) * 1000) / 1000 : 0,
+      promoRoi: totalPromoSpendUsd > 0
+        ? Math.round(((promoAttributedRevenueUsd - totalPromoSpendUsd) / totalPromoSpendUsd) * 1000) / 1000
+        : 0,
       topItems,
       clients: [...clients.values()],
       recommendedPromo: promo?.title ?? null,
@@ -291,7 +308,7 @@ export function buildClientMap5d(options?: {
       fifth: {
         trade,
         dispatchCalibration: "ZIP demand versus open capacity opportunity",
-        promoCalibration: "Seasonal promo tied to each ZIP top-sold items"
+        promoCalibration: "Seasonal promo tied to each ZIP top-sold items. promo_roi is (promoAttributedRevenueUsd - promoSpendUsd) / promoSpendUsd; attributed revenue defaults to row revenue."
       }
     },
     live_backends: false,
@@ -302,6 +319,6 @@ export function buildClientMap5d(options?: {
     trade,
     cells,
     lattice,
-    note: "5D Map calibrated for trades-runtime. 4D base is X/Y ZIP boundaries, Z metric intensity, and T season scrubber. The 5th dimension is trade/service-line plus dispatch and promo calibration. baseModel aziel-runtime-4d-map. modifiesAzielRuntime false. Sample ZIPs are Chicago-area 606xx demo cells."
+    note: "5D Map calibrated for trades-runtime. 4D base is X/Y ZIP boundaries, Z metric intensity, and T season scrubber. The 5th dimension is trade/service-line plus dispatch and promo calibration. promo_roi uses promo spend and promo-attributed revenue (defaults to revenue). When promo spend is 0, promo_roi is 0. baseModel aziel-runtime-4d-map. modifiesAzielRuntime false. Sample ZIPs are Chicago-area 606xx demo cells. Sample Demo Data includes invented per-ZIP promo spend."
   };
 }
