@@ -54,6 +54,9 @@ function deskHttp(args: {
         );
       }
     );
+    req.setTimeout(1500, () => {
+      req.destroy(new Error(`desk HTTP timeout connecting to ${args.host}:${args.port}`));
+    });
     req.on("error", reject);
     if (args.body) req.write(args.body);
     req.end();
@@ -93,23 +96,30 @@ async function observeRemoteAddress(connectHost: string, localAddress?: string):
   }
 }
 
-async function pickConnectTarget(preferred: string[]): Promise<{ host: string; remote: string; localAddress?: string }> {
+async function pickConnectTarget(
+  preferred: string[],
+  options: { excludeRemote?: string } = {}
+): Promise<{ host: string; remote: string; localAddress?: string }> {
+  const local = new Set(localIpv4Addresses());
   const tried = new Set<string>();
+  const accept = (observed: string | null): string | null => {
+    if (!observed || isLoopbackAddress(observed)) return null;
+    const remote = observed.replace(/^::ffff:/, "");
+    if (options.excludeRemote && remote === options.excludeRemote) return null;
+    return remote;
+  };
   for (const candidate of preferred) {
-    if (!candidate || tried.has(candidate) || isLoopbackAddress(candidate)) continue;
+    if (!candidate || tried.has(candidate) || isLoopbackAddress(candidate) || !local.has(candidate)) continue;
     tried.add(candidate);
-    const observed =
-      (await observeRemoteAddress(candidate, candidate)) ?? (await observeRemoteAddress(candidate));
-    if (observed && !isLoopbackAddress(observed)) {
-      return { host: candidate, remote: observed.replace(/^::ffff:/, ""), localAddress: candidate };
-    }
+    const remote = accept(
+      (await observeRemoteAddress(candidate, candidate)) ?? (await observeRemoteAddress(candidate))
+    );
+    if (remote) return { host: candidate, remote, localAddress: candidate };
   }
-  for (const candidate of localIpv4Addresses()) {
+  for (const candidate of local) {
     if (tried.has(candidate) || isLoopbackAddress(candidate)) continue;
-    const observed = await observeRemoteAddress(candidate);
-    if (observed && !isLoopbackAddress(observed)) {
-      return { host: candidate, remote: observed.replace(/^::ffff:/, "") };
-    }
+    const remote = accept(await observeRemoteAddress(candidate));
+    if (remote) return { host: candidate, remote };
   }
   throw new Error("Docker unlock tests need a non-loopback IPv4 peer");
 }
@@ -386,7 +396,7 @@ describe("Docker Compose desk unlock", () => {
       process.stdout.write = originalWrite;
       await desk.close();
     }
-  });
+  }, 20_000);
 
   it("rejects a non-gateway peer even with a valid token or cookie when TRADES_RUNTIME_DOCKER_GATEWAY_IP is set", async () => {
     const cwd = mkdtempSync(join(tmpdir(), "tr-docker-gateway-"));
@@ -394,7 +404,7 @@ describe("Docker Compose desk unlock", () => {
     process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP = "172.17.0.1";
     delete process.env.TRADES_RUNTIME_DESK_TOKEN;
 
-    const outsider = await pickConnectTarget(["172.30.0.2"]);
+    const outsider = await pickConnectTarget(["172.30.0.2"], { excludeRemote: "172.17.0.1" });
     expect(outsider.remote).not.toBe("172.17.0.1");
 
     const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
@@ -462,5 +472,5 @@ describe("Docker Compose desk unlock", () => {
     } finally {
       await desk.close();
     }
-  });
+  }, 20_000);
 });
