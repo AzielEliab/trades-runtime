@@ -361,10 +361,14 @@ export function aztradesActionScript(): string {
       const shared = document.getElementById("az-status");
       if (shared) shared.textContent = text;
     }
+    function azDeskToken() {
+      const tokenMeta = document.querySelector('meta[name="trades-desk-token"]');
+      return tokenMeta ? tokenMeta.getAttribute("content") || "" : "";
+    }
     function azPost(url, body) {
       return fetch(url, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-trades-desk-token": azDeskToken() },
         body: JSON.stringify(body)
       }).then(async (response) => {
         const payload = await response.json().catch(() => ({}));

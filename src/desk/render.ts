@@ -1678,6 +1678,11 @@ export function renderDeskPage(snapshot: OperatorSnapshot, extras: { deskToken?:
         if (state) state.textContent = "reconnecting to local desk";
       };
     }
+    function deskMutationHeaders() {
+      const tokenMeta = document.querySelector('meta[name="trades-desk-token"]');
+      const token = tokenMeta ? tokenMeta.getAttribute("content") || "" : "";
+      return { "content-type": "application/json", "x-trades-desk-token": token };
+    }
     document.body.addEventListener("change", (event) => {
       const input = event.target instanceof Element ? event.target.closest("[data-coverage-layer]") : null;
       if (!(input instanceof HTMLInputElement)) return;
@@ -1685,7 +1690,7 @@ export function renderDeskPage(snapshot: OperatorSnapshot, extras: { deskToken?:
       if (!layer) return;
       fetch("/api/coverage/layers", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: deskMutationHeaders(),
         body: JSON.stringify({ layer: layer, enabled: input.checked })
       }).catch(() => {
         input.checked = !input.checked;
@@ -1699,7 +1704,7 @@ export function renderDeskPage(snapshot: OperatorSnapshot, extras: { deskToken?:
       button.disabled = true;
       fetch("/api/alerts/ack", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: deskMutationHeaders(),
         body: JSON.stringify({ id: id, by: "operator" })
       }).then((response) => {
         if (!response.ok) {

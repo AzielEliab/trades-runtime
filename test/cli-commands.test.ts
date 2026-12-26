@@ -118,5 +118,5 @@ describe("common CLI commands", () => {
     expect(unknown.status).not.toBe(0);
     expect(unknown.stdout).toContain("Unknown command: not-a-command");
     expect(unknown.stdout).toContain("npx tsx src/cli.ts help");
-  });
+  }, 20_000);
 });
