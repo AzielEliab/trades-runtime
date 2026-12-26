@@ -12,6 +12,11 @@ services:
       NODE_ENV: development
       TRADES_RUNTIME_DOCKER: "1"
       OLLAMA_BASE_URL: http://ollama:11434
+      # Optional: pin a desk token (>= 24 non-whitespace chars). Leave empty to
+      # print a fresh per-start unlock URL in `docker compose logs`.
+      TRADES_RUNTIME_DESK_TOKEN: ${TRADES_RUNTIME_DESK_TOKEN:-}
+      # Optional: require non-loopback peers to match this Docker bridge gateway IP.
+      TRADES_RUNTIME_DOCKER_GATEWAY_IP: ${TRADES_RUNTIME_DOCKER_GATEWAY_IP:-}
 
   ollama:
     image: ollama/ollama:0.40.25

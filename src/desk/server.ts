@@ -111,13 +111,13 @@ function localAdPerformanceLogs(cwd: string, instanceId: string) {
   return file.present ? parseAdPerformanceLogs(file.data) : [];
 }
 
-function permissionsView(cwd: string, instanceId: string) {
+function permissionsView(cwd: string, instanceId: string, loopback: boolean) {
   const loaded = loadPermissionSettings(cwd, instanceId);
   return {
     product: "trades-runtime",
     live_backends: false,
     pilot_started: false,
-    loopback: true,
+    loopback,
     path: loaded.path,
     source: loaded.source,
     error: loaded.error ?? null,
@@ -180,20 +180,145 @@ function isLoopbackPeer(req: IncomingMessage): boolean {
   return isLoopbackAddress(peerRemoteAddress(req));
 }
 
-function isConfiguredDockerGatewayPeer(req: IncomingMessage): boolean {
-  if (process.env.TRADES_RUNTIME_DOCKER !== "1") return false;
-  const gateway = process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP?.trim();
-  if (!gateway) return false;
-  return normalizePeerIp(peerRemoteAddress(req)) === normalizePeerIp(gateway);
+const DESK_SESSION_COOKIE = "trades_desk_session";
+const DESK_UNLOCK_CSP = "script-src 'self'";
+
+function dockerModeEnabled(): boolean {
+  return process.env.TRADES_RUNTIME_DOCKER === "1";
+}
+
+function configuredDockerGatewayIp(): string | null {
+  if (!dockerModeEnabled()) return null;
+  const gateway = process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP?.trim() ?? "";
+  return gateway ? gateway : null;
 }
 
 /**
- * Local desk peer: loopback socket, or Docker-mode gateway IP plus a valid desk token.
- * Caller-controlled Host is ignored.
+ * When TRADES_RUNTIME_DOCKER_GATEWAY_IP is set in Docker mode, non-loopback peers
+ * must match that socket address. Host headers are never consulted.
  */
-function isTrustedDeskPeer(req: IncomingMessage, deskToken: string): boolean {
+function peerAllowedByDockerGateway(req: IncomingMessage): boolean {
   if (isLoopbackPeer(req)) return true;
-  return isConfiguredDockerGatewayPeer(req) && tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
+  const gateway = configuredDockerGatewayIp();
+  if (!gateway) return true;
+  return normalizePeerIp(peerRemoteAddress(req)) === normalizePeerIp(gateway);
+}
+
+function resolveDeskToken(): string {
+  const raw = process.env.TRADES_RUNTIME_DESK_TOKEN;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.replace(/\s+/g, "").length >= 24) return trimmed;
+  }
+  return randomBytes(24).toString("hex");
+}
+
+function cookieSafeToken(token: string): string {
+  return /^[A-Za-z0-9._~-]+$/.test(token) ? token : encodeURIComponent(token);
+}
+
+function deskSessionSetCookie(token: string): string {
+  return `${DESK_SESSION_COOKIE}=${cookieSafeToken(token)}; HttpOnly; SameSite=Strict; Path=/`;
+}
+
+function readCookieValue(req: IncomingMessage, name: string): string | null {
+  const raw = req.headers.cookie;
+  const header = Array.isArray(raw) ? raw.join(";") : (raw ?? "");
+  const prefix = `${name}=`;
+  for (const part of header.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith(prefix)) continue;
+    const value = trimmed.slice(prefix.length);
+    if (!value) return null;
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  return null;
+}
+
+function hasValidDeskSession(req: IncomingMessage, deskToken: string): boolean {
+  return tokenMatches(deskToken, readCookieValue(req, DESK_SESSION_COOKIE));
+}
+
+function hasValidDeskHeaderToken(req: IncomingMessage, deskToken: string): boolean {
+  return tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
+}
+
+/**
+ * Desk API peer: real loopback, or a gateway-eligible socket that presents the
+ * desk token header or a valid trades_desk_session cookie. Host is ignored.
+ */
+function canAccessDeskApi(req: IncomingMessage, deskToken: string): boolean {
+  if (!peerAllowedByDockerGateway(req)) return false;
+  if (isLoopbackPeer(req)) return true;
+  return hasValidDeskHeaderToken(req, deskToken) || hasValidDeskSession(req, deskToken);
+}
+
+function authenticatedDeskHtml(req: IncomingMessage, deskToken: string): boolean {
+  if (!peerAllowedByDockerGateway(req)) return false;
+  return isLoopbackPeer(req) || hasValidDeskSession(req, deskToken);
+}
+
+function renderDeskUnlockPage(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Unlock operator desk · Trades-Runtime</title>
+</head>
+<body>
+  <main>
+    <h1>Unlock the local operator desk</h1>
+    <p>This Docker desk is locked until the host browser presents the startup token printed in <code>docker compose logs</code>.</p>
+    <form method="POST" action="/api/desk-unlock">
+      <label>Desk token <input type="password" name="token" autocomplete="off" required></label>
+      <button type="submit">Unlock desk</button>
+    </form>
+  </main>
+</body>
+</html>
+`;
+}
+
+function tokenFromUnlockBody(raw: string, contentType: string): string | null {
+  const type = contentType.toLowerCase();
+  if (type.includes("application/json")) {
+    try {
+      const body = JSON.parse(raw) as { token?: unknown };
+      return typeof body.token === "string" ? body.token : null;
+    } catch {
+      return null;
+    }
+  }
+  const token = new URLSearchParams(raw).get("token");
+  return token;
+}
+
+function sendDeskUnlockFailure(res: ServerResponse, jsonType: string): void {
+  send(res, 403, JSON.stringify({ error: "desk unlock refused" }), jsonType);
+}
+
+function sendDeskUnlockSuccess(res: ServerResponse, deskToken: string): void {
+  res.writeHead(303, {
+    Location: "/",
+    "Set-Cookie": deskSessionSetCookie(deskToken),
+    "Cache-Control": "no-store",
+    "X-Trades-Desk": "local"
+  });
+  res.end();
+}
+
+function completeDeskUnlock(req: IncomingMessage, res: ServerResponse, deskToken: string, given: unknown, jsonType: string): void {
+  if (!peerAllowedByDockerGateway(req) || !tokenMatches(deskToken, given)) {
+    sendDeskUnlockFailure(res, jsonType);
+    return;
+  }
+  sendDeskUnlockSuccess(res, deskToken);
 }
 
 function allowedDeskOrigin(origin: string, port: number): boolean {
@@ -368,12 +493,31 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
     instanceId
   };
   const gate = options.approvalGate ?? new ApprovalGate({ cwd, instanceId });
-  const deskToken = randomBytes(24).toString("hex");
+  const deskToken = resolveDeskToken();
   let boundPort = port;
   const json = "application/json; charset=utf-8";
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (url.pathname === "/api/desk-unlock") {
+      if (req.method !== "POST") {
+        send(res, 405, JSON.stringify({ error: "POST token to /api/desk-unlock" }), json);
+        return;
+      }
+      void readBody(req, 4096)
+        .then((raw) => {
+          const contentType = typeof req.headers["content-type"] === "string" ? req.headers["content-type"] : "";
+          completeDeskUnlock(req, res, deskToken, tokenFromUnlockBody(raw, contentType), json);
+        })
+        .catch(() => {
+          if (!res.headersSent) sendDeskUnlockFailure(res, json);
+        });
+      return;
+    }
+    if ((url.pathname === "/" || url.pathname === "/desk") && url.searchParams.has("token") && (req.method === "GET" || req.method === "HEAD")) {
+      completeDeskUnlock(req, res, deskToken, url.searchParams.get("token"), json);
+      return;
+    }
     if (url.pathname === "/mcp") {
       if (!isLoopbackPeer(req)) {
         send(res, 403, JSON.stringify({ error: "loopback only" }), json);
@@ -410,12 +554,12 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         });
       return;
     }
-    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+    if (url.pathname.startsWith("/api/") && !canAccessDeskApi(req, deskToken)) {
       send(res, 403, JSON.stringify({ error: "loopback or desk token required" }), json);
       return;
     }
     if (url.pathname === "/api/permissions" && (req.method === "GET" || req.method === "HEAD")) {
-      send(res, 200, JSON.stringify(permissionsView(cwd, instanceId)), json);
+      send(res, 200, JSON.stringify(permissionsView(cwd, instanceId, isLoopbackPeer(req))), json);
       return;
     }
     if (url.pathname === "/api/permissions" && req.method === "POST") {
@@ -427,7 +571,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       void readBody(req, 4096)
         .then((raw) => {
           savePermissionSettings(cwd, instanceId, raw ? JSON.parse(raw) : {});
-          send(res, 200, JSON.stringify({ ok: true, ...permissionsView(cwd, instanceId) }), json);
+          send(res, 200, JSON.stringify({ ok: true, ...permissionsView(cwd, instanceId, isLoopbackPeer(req)) }), json);
         })
         .catch((error: unknown) => {
           if (!res.headersSent) send(res, 400, JSON.stringify({ error: error instanceof Error ? error.message : String(error), changed: false }), json);
@@ -888,7 +1032,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/api/ollama/advise" && req.method === "POST") {
-      if (!isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+      if (!canAccessDeskApi(req, deskToken)) {
         send(res, 403, JSON.stringify({ error: "loopback only" }), json);
         return;
       }
@@ -934,7 +1078,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if ((url.pathname === "/api/growth/execute" || url.pathname === "/api/growth/execute.json") && req.method === "POST") {
-      if (!isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+      if (!canAccessDeskApi(req, deskToken)) {
         send(res, 403, JSON.stringify({ error: "loopback or desk token required", executed: false }), json);
         return;
       }
@@ -979,7 +1123,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       send(res, 405, JSON.stringify({ error: "method not allowed", write: false }), "application/json; charset=utf-8");
       return;
     }
-    if (url.pathname.startsWith("/api/") && !isTrustedDeskPeer(req, deskToken) && !tokenMatches(deskToken, req.headers["x-trades-desk-token"])) {
+    if (url.pathname.startsWith("/api/") && !canAccessDeskApi(req, deskToken)) {
       send(res, 403, JSON.stringify({ error: "loopback or desk token required" }), json);
       return;
     }
@@ -1251,6 +1395,25 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       return;
     }
     if (url.pathname === "/" || url.pathname === "/desk") {
+      const htmlAuthed = authenticatedDeskHtml(req, deskToken);
+      if (!htmlAuthed && dockerModeEnabled() && !isLoopbackPeer(req)) {
+        if (!peerAllowedByDockerGateway(req)) {
+          send(res, 403, JSON.stringify({ error: "desk unlock refused" }), json);
+          return;
+        }
+        const unlockPage = renderDeskUnlockPage();
+        if (req.method === "HEAD") {
+          res.writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": DESK_UNLOCK_CSP
+          });
+          res.end();
+          return;
+        }
+        send(res, 200, unlockPage, "text/html; charset=utf-8", { "Content-Security-Policy": DESK_UNLOCK_CSP });
+        return;
+      }
       let modulesHtml = "";
       try {
         modulesHtml = renderModulePanels(buildModuleBoards({ cwd, instanceId, now: options.now ?? new Date().toISOString(), config: options.config }));
@@ -1259,7 +1422,7 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
         modulesHtml = `<section class="panel"><p class="quiet">Local modules not shown: ${String(error instanceof Error ? error.message : error).replaceAll("<", "&lt;")}</p></section>`;
       }
       const page = renderDeskPage(snapshotFor(deskOptions, url, req), {
-        deskToken: isLoopbackPeer(req) ? deskToken : undefined,
+        deskToken: htmlAuthed ? deskToken : undefined,
         modulesHtml
       });
       if (req.method === "HEAD") {
@@ -1279,6 +1442,9 @@ export function startOperatorDesk(options: DeskServerOptions = {}): Promise<Desk
       const address = server.address();
       const bound = typeof address === "object" && address ? address.port : port;
       boundPort = bound;
+      if (dockerBind) {
+        process.stdout.write(`Docker desk unlock URL: http://127.0.0.1:${bound}/?token=${deskToken}\n`);
+      }
       resolve({
         host,
         port: bound,

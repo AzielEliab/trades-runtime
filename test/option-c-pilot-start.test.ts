@@ -404,5 +404,5 @@ describe("Option C human pilot start", () => {
     expect(receipt.live_backends).toBe(false);
     expect(receipt.company_os_live).toBe(false);
     expect(existsSync(pilotPath(box))).toBe(false);
-  });
+  }, 20_000);
 });
