@@ -1684,7 +1684,7 @@ export function renderDeskPage(snapshot: OperatorSnapshot, extras: { deskToken?:
       return { "content-type": "application/json", "x-trades-desk-token": token };
     }
     document.body.addEventListener("change", (event) => {
-      const input = event.target instanceof Element ? event.target.closest("[data-coverage-layer]") : null);
+      const input = event.target instanceof Element ? event.target.closest("[data-coverage-layer]") : null;
       if (!(input instanceof HTMLInputElement)) return;
       const layer = input.getAttribute("data-coverage-layer");
       if (!layer) return;

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
+import { Script } from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import { isLoopbackAddress, startOperatorDesk } from "../src/desk/server.js";
 
@@ -122,6 +123,21 @@ async function pickConnectTarget(
     if (remote) return { host: candidate, remote };
   }
   throw new Error("Docker unlock tests need a non-loopback IPv4 peer");
+}
+
+function assertHtmlScriptsParse(html: string): void {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  for (const match of scripts) {
+    const attrs = match[1] ?? "";
+    const body = match[2] ?? "";
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    if (/\btype\s*=\s*["']application\/json["']/.test(attrs)) {
+      expect(() => JSON.parse(body)).not.toThrow();
+      continue;
+    }
+    expect(() => new Script(body)).not.toThrow();
+    expect(() => new Function(body)).not.toThrow();
+  }
 }
 
 function sessionCookieFrom(response: DeskResponse): string {
@@ -673,6 +689,33 @@ describe("Docker Compose desk unlock", () => {
           })
         ).status
       ).toBe(200);
+    } finally {
+      await desk.close();
+    }
+  }, 20_000);
+
+  it("parses every script block in authenticated desk HTML and unlock HTML", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tr-docker-scripts-"));
+    process.env.TRADES_RUNTIME_DOCKER = "1";
+    delete process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+    delete process.env.TRADES_RUNTIME_DESK_TOKEN;
+    const peer = await pickConnectTarget(["172.17.0.1", "172.30.0.2"]);
+    const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    try {
+      const authed = await (await fetch(`http://127.0.0.1:${desk.port}/`)).text();
+      expect(authed).toContain('meta name="trades-desk-token"');
+      expect(authed).toContain("<script");
+      assertHtmlScriptsParse(authed);
+
+      const unlock = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/",
+        localAddress: peer.localAddress
+      });
+      expect(unlock.status).toBe(200);
+      expect(unlock.body).toContain('<form method="POST" action="/api/desk-unlock">');
+      assertHtmlScriptsParse(unlock.body);
     } finally {
       await desk.close();
     }
