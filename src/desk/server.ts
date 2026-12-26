@@ -86,8 +86,15 @@ export interface DeskServer {
 }
 
 function tokenMatches(expected: string, given: unknown): boolean {
-  if (typeof given !== "string" || given.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  if (typeof given !== "string") return false;
+  try {
+    const expectedBuf = Buffer.from(expected, "utf8");
+    const givenBuf = Buffer.from(given, "utf8");
+    if (givenBuf.length !== expectedBuf.length) return false;
+    return timingSafeEqual(givenBuf, expectedBuf);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -208,7 +215,7 @@ function resolveDeskToken(): string {
   const raw = process.env.TRADES_RUNTIME_DESK_TOKEN;
   if (typeof raw === "string") {
     const trimmed = raw.trim();
-    if (trimmed.replace(/\s+/g, "").length >= 24) return trimmed;
+    if (/^[A-Za-z0-9._~-]{24,}$/.test(trimmed)) return trimmed;
   }
   return randomBytes(24).toString("hex");
 }
@@ -240,21 +247,35 @@ function readCookieValue(req: IncomingMessage, name: string): string | null {
 }
 
 function hasValidDeskSession(req: IncomingMessage, deskToken: string): boolean {
-  return tokenMatches(deskToken, readCookieValue(req, DESK_SESSION_COOKIE));
+  try {
+    return tokenMatches(deskToken, readCookieValue(req, DESK_SESSION_COOKIE));
+  } catch {
+    return false;
+  }
 }
 
 function hasValidDeskHeaderToken(req: IncomingMessage, deskToken: string): boolean {
-  return tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
+  try {
+    return tokenMatches(deskToken, req.headers["x-trades-desk-token"]);
+  } catch {
+    return false;
+  }
+}
+
+function isSafeDeskRead(req: IncomingMessage): boolean {
+  return req.method === "GET" || req.method === "HEAD";
 }
 
 /**
  * Desk API peer: real loopback, or a gateway-eligible socket that presents the
- * desk token header or a valid trades_desk_session cookie. Host is ignored.
+ * desk token header. The trades_desk_session cookie authorizes GET/HEAD only.
+ * Host is ignored.
  */
 function canAccessDeskApi(req: IncomingMessage, deskToken: string): boolean {
   if (!peerAllowedByDockerGateway(req)) return false;
   if (isLoopbackPeer(req)) return true;
-  return hasValidDeskHeaderToken(req, deskToken) || hasValidDeskSession(req, deskToken);
+  if (hasValidDeskHeaderToken(req, deskToken)) return true;
+  return isSafeDeskRead(req) && hasValidDeskSession(req, deskToken);
 }
 
 function authenticatedDeskHtml(req: IncomingMessage, deskToken: string): boolean {
@@ -314,11 +335,15 @@ function sendDeskUnlockSuccess(res: ServerResponse, deskToken: string): void {
 }
 
 function completeDeskUnlock(req: IncomingMessage, res: ServerResponse, deskToken: string, given: unknown, jsonType: string): void {
-  if (!peerAllowedByDockerGateway(req) || !tokenMatches(deskToken, given)) {
-    sendDeskUnlockFailure(res, jsonType);
-    return;
+  try {
+    if (!peerAllowedByDockerGateway(req) || !tokenMatches(deskToken, given)) {
+      sendDeskUnlockFailure(res, jsonType);
+      return;
+    }
+    sendDeskUnlockSuccess(res, deskToken);
+  } catch {
+    if (!res.headersSent) sendDeskUnlockFailure(res, jsonType);
   }
-  sendDeskUnlockSuccess(res, deskToken);
 }
 
 function allowedDeskOrigin(origin: string, port: number): boolean {

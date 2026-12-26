@@ -184,6 +184,24 @@ describe("Docker Compose desk unlock", () => {
     } finally {
       await generated.close();
     }
+
+    process.env.TRADES_RUNTIME_DESK_TOKEN = "pinned desk token with spaces!!";
+    const spaced = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    try {
+      expect(spaced.deskToken).not.toBe("pinned desk token with spaces!!");
+      expect(spaced.deskToken).toMatch(/^[0-9a-f]{48}$/);
+    } finally {
+      await spaced.close();
+    }
+
+    process.env.TRADES_RUNTIME_DESK_TOKEN = "pinned-desk-token-24chars\nextra";
+    const newline = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    try {
+      expect(newline.deskToken).not.toContain("\n");
+      expect(newline.deskToken).toMatch(/^[0-9a-f]{48}$/);
+    } finally {
+      await newline.close();
+    }
   });
 
   it("unlocks a Docker bridge peer with a token cookie and keeps Host untrusted", async () => {
@@ -469,6 +487,192 @@ describe("Docker Compose desk unlock", () => {
 
       const loopbackHome = await (await fetch(`http://127.0.0.1:${desk.port}/`)).text();
       expect(loopbackHome).toContain('meta name="trades-desk-token"');
+    } finally {
+      await desk.close();
+    }
+  }, 20_000);
+
+  it("rejects multibyte UTF-8 desk tokens without crashing the server", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tr-docker-utf8-"));
+    process.env.TRADES_RUNTIME_DOCKER = "1";
+    delete process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+    delete process.env.TRADES_RUNTIME_DESK_TOKEN;
+    const peer = await pickConnectTarget(["172.17.0.1", "172.30.0.2"]);
+    const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    const evil = "é".repeat(desk.deskToken.length);
+    try {
+      const query = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: `/?token=${encodeURIComponent(evil)}`,
+        localAddress: peer.localAddress
+      });
+      expect(query.status).toBe(403);
+      expect(setCookieHeaders(query.headers)).toEqual([]);
+
+      const unlock = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/api/desk-unlock",
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: evil }),
+        localAddress: peer.localAddress
+      });
+      expect(unlock.status).toBe(403);
+      expect(setCookieHeaders(unlock.headers)).toEqual([]);
+
+      const cookieGet = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/api/growth",
+        headers: { Cookie: `trades_desk_session=${encodeURIComponent(evil)}` },
+        localAddress: peer.localAddress
+      });
+      expect(cookieGet.status).toBe(403);
+
+      const headerGet = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/api/growth",
+        headers: { "x-trades-desk-token": evil },
+        localAddress: peer.localAddress
+      });
+      expect(headerGet.status).toBe(403);
+
+      const stillUp = await fetch(`http://127.0.0.1:${desk.port}/`);
+      expect(stillUp.status).toBe(200);
+      expect(await stillUp.text()).toContain('meta name="trades-desk-token"');
+    } finally {
+      await desk.close();
+    }
+  }, 20_000);
+
+  it("refuses cookie-only state-changing POSTs from a non-loopback peer", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tr-docker-cookie-post-"));
+    process.env.TRADES_RUNTIME_DOCKER = "1";
+    delete process.env.TRADES_RUNTIME_DOCKER_GATEWAY_IP;
+    delete process.env.TRADES_RUNTIME_DESK_TOKEN;
+    const peer = await pickConnectTarget(["172.17.0.1", "172.30.0.2"]);
+    const desk = await startOperatorDesk({ cwd, port: 0, persistLocalReports: false, persistAlertState: false });
+    try {
+      const unlock = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/api/desk-unlock",
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: desk.deskToken }),
+        localAddress: peer.localAddress
+      });
+      expect(unlock.status).toBe(303);
+      const cookie = sessionCookieFrom(unlock);
+
+      const authedHome = await deskHttp({
+        host: peer.host,
+        port: desk.port,
+        path: "/",
+        headers: { Cookie: cookie },
+        localAddress: peer.localAddress
+      });
+      expect(authedHome.status).toBe(200);
+      expect(authedHome.body).toContain('meta name="trades-desk-token"');
+      expect(authedHome.body).toContain('"x-trades-desk-token": azDeskToken()');
+      expect(authedHome.body).toContain("deskMutationHeaders()");
+
+      const cookieOnly = [
+        await deskHttp({
+          host: peer.host,
+          port: desk.port,
+          path: "/api/field/event",
+          method: "POST",
+          headers: { Cookie: cookie, "content-type": "application/json" },
+          body: JSON.stringify({ kind: "clock-in", technicianId: "tech-1", jobId: "" }),
+          localAddress: peer.localAddress
+        }),
+        await deskHttp({
+          host: peer.host,
+          port: desk.port,
+          path: "/api/local-login",
+          method: "POST",
+          headers: { Cookie: cookie, "content-type": "application/json" },
+          body: JSON.stringify({ action: "create-first", name: "Owner", password: "local-pass", role: "management" }),
+          localAddress: peer.localAddress
+        }),
+        await deskHttp({
+          host: peer.host,
+          port: desk.port,
+          path: "/api/growth/execute",
+          method: "POST",
+          headers: { Cookie: cookie, "content-type": "application/json" },
+          body: JSON.stringify({ maxDailySpendUsd: 500 }),
+          localAddress: peer.localAddress
+        }),
+        await deskHttp({
+          host: peer.host,
+          port: desk.port,
+          path: "/api/alerts/ack",
+          method: "POST",
+          headers: { Cookie: cookie, "content-type": "application/json" },
+          body: JSON.stringify({ id: "missing", by: "operator" }),
+          localAddress: peer.localAddress
+        }),
+        await deskHttp({
+          host: peer.host,
+          port: desk.port,
+          path: "/api/job-price",
+          method: "POST",
+          headers: { Cookie: cookie, "content-type": "application/json" },
+          body: JSON.stringify({ action: "set-labor", jobId: "job-1", labor: "10" }),
+          localAddress: peer.localAddress
+        })
+      ];
+      for (const response of cookieOnly) expect(response.status).toBe(403);
+
+      const tokenHeaders = {
+        Cookie: cookie,
+        "content-type": "application/json",
+        "x-trades-desk-token": desk.deskToken
+      };
+      expect(
+        (
+          await deskHttp({
+            host: peer.host,
+            port: desk.port,
+            path: "/api/field/event",
+            method: "POST",
+            headers: tokenHeaders,
+            body: JSON.stringify({ kind: "clock-in", technicianId: "tech-1", jobId: "" }),
+            localAddress: peer.localAddress
+          })
+        ).status
+      ).toBe(200);
+      expect(
+        (
+          await deskHttp({
+            host: peer.host,
+            port: desk.port,
+            path: "/api/local-login",
+            method: "POST",
+            headers: tokenHeaders,
+            body: JSON.stringify({ action: "create-first", name: "Owner", password: "local-pass", role: "management" }),
+            localAddress: peer.localAddress
+          })
+        ).status
+      ).toBe(200);
+      expect(
+        (
+          await deskHttp({
+            host: peer.host,
+            port: desk.port,
+            path: "/api/growth/execute",
+            method: "POST",
+            headers: tokenHeaders,
+            body: JSON.stringify({ maxDailySpendUsd: 500 }),
+            localAddress: peer.localAddress
+          })
+        ).status
+      ).toBe(200);
     } finally {
       await desk.close();
     }
