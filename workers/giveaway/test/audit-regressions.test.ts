@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HTML_CONTENT_SECURITY_POLICY, handleRequest } from "../src/index.js";
+import { API_CONTENT_SECURITY_POLICY, HTML_CONTENT_SECURITY_POLICY, handleRequest } from "../src/index.js";
 import { OPS_JS, renderOpsApp } from "../src/ops-ui.js";
 import { makeEnv } from "./helpers.js";
 
@@ -37,7 +37,8 @@ describe("worker security headers", () => {
     expect(csp).toMatch(/script-src 'self'(;|$)/);
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
-    expect(json.headers.get("content-security-policy")).toBeNull();
+    // Non-HTML responses now carry the restrictive API CSP (polish wave 1).
+    expect(json.headers.get("content-security-policy")).toBe(API_CONTENT_SECURITY_POLICY);
   });
 
   it("serves /ops.js as JavaScript with nosniff", async () => {

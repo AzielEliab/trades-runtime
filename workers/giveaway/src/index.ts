@@ -38,6 +38,7 @@ import { CONNECT_COPY_JS, HOME_STATS_JS, renderConnect, renderDoors, renderLandi
 import { OPS_JS } from "./ops-ui.js";
 import { handleMcp } from "./mcp.js";
 import { loadReleaseBytes, releaseHeaders } from "./release.js";
+import { ogPngBytes, pngResponse, sigilPngBytes } from "./brand-assets.js";
 
 export interface Env {
   COUNTS: KVNamespace;
@@ -73,6 +74,14 @@ export const HTML_CONTENT_SECURITY_POLICY = [
   "worker-src 'self'"
 ].join("; ");
 
+/** HSTS on every response: one year, including subdomains. */
+export const HSTS_HEADER = "max-age=31536000; includeSubDomains";
+
+/** Restrictive CSP for non-HTML responses (JSON, text, MCP, images, errors). */
+export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'";
+
+export const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
+
 export async function handleRequest(request: Request, env: Env, ctx?: WorkerContext): Promise<Response> {
   return applySecurityHeaders(applyCors(stampContentSignal(await routeRequest(request, env, ctx))));
 }
@@ -82,8 +91,14 @@ function applySecurityHeaders(response: Response): Response {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Strict-Transport-Security", HSTS_HEADER);
+  headers.set("Permissions-Policy", PERMISSIONS_POLICY);
   const type = (headers.get("Content-Type") ?? "").toLowerCase();
-  if (type.includes("text/html")) headers.set("Content-Security-Policy", HTML_CONTENT_SECURITY_POLICY);
+  if (type.includes("text/html")) {
+    if (!headers.has("Content-Security-Policy")) headers.set("Content-Security-Policy", HTML_CONTENT_SECURITY_POLICY);
+  } else if (!headers.has("Content-Security-Policy")) {
+    headers.set("Content-Security-Policy", API_CONTENT_SECURITY_POLICY);
+  }
   if (response.status === 204 || response.status === 205 || response.status === 304) {
     return new Response(null, { status: response.status, statusText: response.statusText, headers });
   }
@@ -294,6 +309,12 @@ async function routeRequest(request: Request, env: Env, _ctx?: WorkerContext): P
       status: 200,
       headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store" }
     });
+  }
+  if (pathname === "/og.png" && (request.method === "GET" || request.method === "HEAD")) {
+    return pngResponse(ogPngBytes(), request.method === "HEAD");
+  }
+  if (pathname === "/sigil.png" && (request.method === "GET" || request.method === "HEAD")) {
+    return pngResponse(sigilPngBytes(), request.method === "HEAD");
   }
   if (pathname === "/icon.svg") return text(appIconSvg(), "image/svg+xml; charset=utf-8");
   if (pathname === "/sw.js") return text(serviceWorkerJs(), "text/javascript; charset=utf-8");

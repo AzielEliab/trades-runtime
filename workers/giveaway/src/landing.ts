@@ -93,6 +93,13 @@ const GIVEAWAY_CSS = `
         max(2.6rem, calc(1.6rem + env(safe-area-inset-bottom)))
         max(1.15rem, env(safe-area-inset-left));
     }
+    .brand-mark { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.6rem; }
+    .brand-mark img { width: 72px; height: 72px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-inset); }
+    .brand-mark span { font-family: var(--display); font-size: 1.15rem; color: var(--ink); }
+    .brand-mark small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
+    .hashtags { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0.6rem 0 0; list-style: none; }
+    .hashtags li { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.65rem; }
+    .footer-sigil { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; margin-right: 0.5rem; border-radius: 8px; }
     .kicker { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
     h1 { font-family: var(--display); font-weight: 500; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; overflow-wrap: anywhere; }
     h2 { font-family: var(--display); font-weight: 500; margin-top: 0; }
@@ -177,6 +184,25 @@ const GIVEAWAY_CSS = `
     }
 `;
 
+/** Share preview tags: 1200x630 /og.png card. */
+function shareMeta(pageUrl: string): string {
+  const image = `${PUBLIC_ORIGIN}/og.png`;
+  return `<meta property="og:image" content="${escapeHtml(image)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(OG_TITLE)} share card with the everblooming rose-star sigil">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${escapeHtml(image)}">
+  <meta name="twitter:image:alt" content="${escapeHtml(OG_TITLE)} share card with the everblooming rose-star sigil">`;
+}
+
+function brandMark(): string {
+  return `<div class="brand-mark">
+    <img src="/sigil.png" width="72" height="72" alt="" aria-hidden="true" decoding="async">
+    <span>${escapeHtml(PRODUCT_TITLE)}<small>by ${escapeHtml(AUTHOR)}</small></span>
+  </div>`;
+}
+
 function humanNav(current: "home" | "desk" | "doors" | "connect"): string {
   const onDesk = current === "desk";
   const onDoors = current === "doors";
@@ -243,7 +269,7 @@ export const CONNECT_COPY_JS = `document.querySelectorAll("[data-copy]").forEach
 
 function sisterFooter(): string {
   return `<footer class="wrap">
-    <p>© ${new Date().getUTCFullYear()} ${escapeHtml(AUTHOR)} · ${escapeHtml(PRODUCT_TITLE)} ${escapeHtml(VERSION)} · ${escapeHtml(LICENSE)} · identity ${escapeHtml(AUTHOR)} only</p>
+    <p><img class="footer-sigil" src="/sigil.png" width="40" height="40" alt="" aria-hidden="true" loading="lazy" decoding="async">© ${new Date().getUTCFullYear()} ${escapeHtml(AUTHOR)} · ${escapeHtml(PRODUCT_TITLE)} ${escapeHtml(VERSION)} · ${escapeHtml(LICENSE)} · identity ${escapeHtml(AUTHOR)} only</p>
     <nav aria-label="Ecosystem">
       <p><a href="/doors">Ecosystem / Doors</a></p>
       <ul class="eco">${ecosystemItems()}</ul>
@@ -272,7 +298,7 @@ export function renderLanding(views: number, downloads: number): string {
   <meta property="og:title" content="${escapeHtml(OG_TITLE)}">
   <meta property="og:description" content="${escapeHtml(OG_DESCRIPTION)}">
   <meta property="og:url" content="${escapeHtml(PUBLIC_ORIGIN)}/">
-  <meta name="twitter:card" content="summary">
+  ${shareMeta(`${PUBLIC_ORIGIN}/`)}
   <meta name="twitter:title" content="${escapeHtml(OG_TITLE)}">
   <meta name="twitter:description" content="${escapeHtml(OG_DESCRIPTION)}">
   <script type="application/ld+json">${jsonLd}</script>
@@ -280,6 +306,7 @@ export function renderLanding(views: number, downloads: number): string {
 </head>
 <body>
   <main class="wrap">
+    ${brandMark()}
     <p class="kicker">Public giveaway · v${escapeHtml(VERSION)} · ${escapeHtml(AUTHOR)} · Apache-2.0</p>
     ${humanNav("home")}
     <h1>Use ${escapeHtml(PRODUCT_TITLE)} on this VibeLock Worker.</h1>
@@ -425,6 +452,26 @@ npm run demo</pre>
 # http://127.0.0.1:4174/</pre>
     <p><a class="btn" href="/local-desk">Open local-desk notes</a></p>
     <p class="notice">Install notes only: <a href="/local-desk">/local-desk</a>. Option C pilot is not started. Option D is not started.</p>
+
+    <section class="panel" id="about-aziel">
+      <h2>About Aziel</h2>
+      <p>
+        ${escapeHtml(PRODUCT_TITLE)} is built by ${escapeHtml(AUTHOR)}, a software engineer, researcher, and author who publishes open software and MCP servers.
+        ${escapeHtml(AUTHOR)} is the author, not the operator: this Worker is a public read-only demo, and each shop runs the local desk on its own machine.
+      </p>
+      <p>
+        Source: <a href="${escapeHtml(REPOSITORY)}">${escapeHtml(REPOSITORY)}</a> ·
+        Ecosystem: <a href="/doors">/doors</a> ·
+        Brand mark: <a href="/sigil.png">/sigil.png</a>
+      </p>
+      <ul class="hashtags" aria-label="Trades-Runtime launch hashtags">
+        <li>#TradesRuntime</li>
+        <li>#AzielEliab</li>
+        <li>#FieldTradesMCP</li>
+        <li>#ShadowFirstOps</li>
+        <li>#LocalFirstTrades</li>
+      </ul>
+    </section>
   </main>
   ${sisterFooter()}
   <script src="/home.js" defer></script>
@@ -530,15 +577,24 @@ export function renderConnect(): string {
   <meta name="author" content="${escapeHtml(AUTHOR)}">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="${escapeHtml(CONNECT_URL)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${escapeHtml(PRODUCT_TITLE)}">
+  <meta property="og:title" content="Connect · ${escapeHtml(OG_TITLE)}">
+  <meta property="og:description" content="Connect the public Trades-Runtime MCP to ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio. No authentication. Author: Aziel Eliab.">
+  <meta property="og:url" content="${escapeHtml(CONNECT_URL)}">
+  ${shareMeta(CONNECT_URL)}
+  <meta name="twitter:title" content="Connect · ${escapeHtml(OG_TITLE)}">
+  <meta name="twitter:description" content="Connect the public Trades-Runtime MCP to ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio. No authentication. Author: Aziel Eliab.">
   <style>${GIVEAWAY_CSS}${OPS_CSS}</style>
 </head>
 <body>
   <main class="wrap">
+    ${brandMark()}
     <p class="kicker">Public giveaway · v${escapeHtml(VERSION)} · ${escapeHtml(AUTHOR)} · no authentication</p>
     ${humanNav("connect")}
     <h1>Connect a client</h1>
     <p class="lede">Public MCP for ChatGPT, Claude, Grok, Gemini, Cursor, VS Code, and LM Studio. Paste the URL. No authentication.</p>
-    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Thirteen tools, all read-only: health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers, growth, ollama, client_map_5d, decision_lattice. This page ships in the Worker source and is not a deploy.</p>
+    <p class="notice">initialize answers 2025-11-25 when the client requests it, and still answers 2024-11-05, 2025-03-26, and 2025-06-18. Thirteen tools, all read-only: health, stats, cite, skill, inventory, dispatch, eta, revenue, tethers, growth, ollama, client_map_5d, decision_lattice. This page is served by the live ${escapeHtml(PRODUCT_TITLE)} Worker at <a href="${escapeHtml(PUBLIC_ORIGIN)}/">${escapeHtml(PUBLIC_ORIGIN)}/</a>. To tether a client, copy the MCP URL below and paste it into that client's MCP or connector settings with no authentication.</p>
 
     <div class="panel" id="mcp-url">
       <h2>MCP URL</h2>
@@ -636,6 +692,26 @@ curl -fsSL ${escapeHtml(PUBLIC_ORIGIN)}/download.sha256</pre>
       </p>
       <p class="notice">The OAuth metadata lists <code>authorization_servers: []</code>. This is a public server with no authorization server.</p>
     </div>
+
+    <section class="panel" id="about-aziel">
+      <h2>About Aziel</h2>
+      <p>
+        ${escapeHtml(PRODUCT_TITLE)} is built by ${escapeHtml(AUTHOR)}, a software engineer, researcher, and author who publishes open software and MCP servers.
+        ${escapeHtml(AUTHOR)} is the author, not the operator: this Worker is a public read-only demo, and each shop runs the local desk on its own machine.
+      </p>
+      <p>
+        Source: <a href="${escapeHtml(REPOSITORY)}">${escapeHtml(REPOSITORY)}</a> ·
+        Ecosystem: <a href="/doors">/doors</a> ·
+        Brand mark: <a href="/sigil.png">/sigil.png</a>
+      </p>
+      <ul class="hashtags" aria-label="Trades-Runtime launch hashtags">
+        <li>#TradesRuntime</li>
+        <li>#AzielEliab</li>
+        <li>#FieldTradesMCP</li>
+        <li>#ShadowFirstOps</li>
+        <li>#LocalFirstTrades</li>
+      </ul>
+    </section>
   </main>
   ${sisterFooter()}
   <script src="/connect.js" defer></script>

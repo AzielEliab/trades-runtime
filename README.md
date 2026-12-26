@@ -487,3 +487,15 @@ Not a simple dispatch optimizer. Not a revenue-as-skill leaderboard. Not a fixed
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
+
+## Live Status Update
+
+Checked 2026-12-25 against the public surfaces:
+
+- The `AzielEliab/trades-runtime` repository is public on GitHub.
+- The Cloudflare Worker is live at https://trades-runtime.vibelock.workers.dev (homepage, `/connect`, `/v1/health`, `/openapi.json`, and `/llms.txt` answer 200).
+- Live MCP `tools/list` on `POST https://trades-runtime.vibelock.workers.dev/mcp` exposes 13 tools, all read-only.
+- The Glama 1.0.0-local catch-up note above still stands: Glama's public mirror remains at 1.0.0-local because paid Make Release is not used.
+- pilot_started false. live_backends false. No tenant data on the public Worker.
+
+Author / identity: Aziel Eliab only.
