@@ -302,9 +302,9 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
     expect(cite.identity).toBe(IDENTITY);
   });
 
-  it("records the 2026-12-17 MCP directory status", () => {
+  it("records the 2026-12-28 MCP directory status", () => {
     const log = readFileSync("docs/mcp-directories.md", "utf8");
-    expect(log).toMatch(/Updated 2026-12-17/);
+    expect(log).toMatch(/Updated 2026-12-28/);
     expect(log).toContain("### Live");
     expect(log).toContain("### Pending external review");
     expect(log).toContain("### Parked");
@@ -312,6 +312,9 @@ describe("TR-AUDIT-2026-09-18B Option C scaffold + identity version lockstep", (
     expect(log).toContain("https://mcpmarket.com/server/trades-runtime");
     expect(log).toContain("https://mcpservers.org/servers/azieleliab/trades-runtime");
     expect(log).toContain("https://www.mcphub.space/servers/trades-runtime");
+    expect(log).toContain("https://www.mcphub.space/servers/aziel-runtime");
+    expect(log).toMatch(/MCPHub\.space \| Not live\. Public page no longer shows the server\. On 2026-12-28 the site returned HTTP 402 DEPLOYMENT_DISABLED/);
+    expect(log).not.toMatch(/MCPHub\.space \| Live\. Public page shows the server/);
     expect(log).toContain("Live at 1.0.0-local");
     expect(log).toContain("https://github.com/punkpeye/awesome-mcp-servers/pull/20101");
     expect(log).toContain("https://github.com/docker/mcp-registry/pull/5417");
